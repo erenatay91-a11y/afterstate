@@ -529,8 +529,28 @@ select.fi2{appearance:none;cursor:pointer}
   .fu{opacity:1;transform:none}
 }
 </style>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'; script-src 'sha256-9Lhrj/K8dRYzUFbFDntcfgZK0y68lpk9XEXXOxbS7q0='">
 <style>.fu{opacity:1!important;transform:none!important;}#sample{padding:70px 0}#sample details,#faq details{margin-top:18px}summary{cursor:pointer}footer{padding:24px 0}@media(max-width:760px){#nav .na{display:flex!important}}</style>
+<style>
+#planner{max-width:720px;margin-top:22px;padding:clamp(18px,4vw,32px);border:1px solid var(--r);background:var(--s)}
+#planner [hidden]{display:none!important}
+#planner h3{font-size:1.25em;margin-top:12px}
+#planner :focus-visible{outline:3px solid var(--a);outline-offset:3px}
+.planner-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.planner-fields label{display:block;margin-bottom:4px}
+.planner-fields select{font:inherit;color:var(--ink);background:var(--p);width:100%;min-height:44px;border:1px solid var(--m);padding:6px 8px}
+.planner-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#planner button{min-height:44px;cursor:pointer}
+#planner button:disabled{opacity:.55;cursor:not-allowed}
+#demo-status{margin-top:8px;min-height:1.55em}
+#demo-list,#demo-review-list{margin-left:1.3em}
+#demo-list li,#demo-review-list li{padding:7px 0}
+#demo-list .planner-buttons{margin-top:4px}
+#demo-review-panel{border-top:1px solid var(--r);margin-top:18px;padding-top:8px}
+#demo-download{margin-top:10px}
+@media(max-width:600px){.planner-fields{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html,html:focus-within{scroll-behavior:auto!important}}
+</style>
 </head>
 <body class="g">
 
@@ -563,7 +583,7 @@ select.fi2{appearance:none;cursor:pointer}
     <p class="lbl fu">Digital Estate Planning</p>
     <h1 class="bh fu" data-d="1">Make a plan for the accounts<br><em>you’ll leave behind.</em></h1>
     <p class="hs fu" data-d="2">Choose what you’d like to happen to your email, photos, subscriptions, and social accounts. Write down your wishes so someone you trust knows where to start.</p>
-    <p class="hs fu">Use sample information only. The example does not collect information, send requests, or take payment.</p>
+    <p class="hs fu">Use sample information only. Interactive demo · sample data only. It does not collect personal information, send requests, or take payment.</p>
     <div class="ha fu" data-d="3">
       <a href="#sample" class="bp">Explore the preview →</a>
       <a href="#how" class="bo">How It Works</a>
@@ -722,7 +742,7 @@ select.fi2{appearance:none;cursor:pointer}
       </div>
       <div id="faq-list">
 <details><summary>Will Afterstate close or transfer my accounts?</summary><p>No. This example does not verify events, notify contacts, submit requests, or take action. Each provider decides what it can do.</p></details>
-<details><summary>Can I enter my information?</summary><p>No. This is a read-only example and does not collect or store information.</p></details>
+<details><summary>Can I enter my information?</summary><p>No. This is a sample-only workbench with preset choices. It does not collect or store personal information.</p></details>
 <details><summary>Can I pay or reserve access?</summary><p>No. There is no checkout, waitlist, or payment here.</p></details>
 </div>
     </div>
@@ -734,7 +754,7 @@ select.fi2{appearance:none;cursor:pointer}
   <div class="wrap">
     <p class="lbl fu">Start</p>
     <h2 class="cta-h fu" data-d="1">Make the plan.<br><em>Leave less to chance.</em></h2>
-    <p class="cta-sub fu" data-d="2">Read a worked example. No personal information or payment is collected.</p>
+    <p class="cta-sub fu" data-d="2">Build a sample checklist. No personal information or payment is collected.</p>
     <div class="ca fu" data-d="3">
       <a href="#sample" class="bp">Explore the preview →</a>
       <a href="#how" class="bo">Learn More</a>
@@ -743,10 +763,129 @@ select.fi2{appearance:none;cursor:pointer}
 </section>
 
 <section id="sample"><div class="wrap">
-<p class="lbl">Fictional example</p><h2 class="h2l">A plan for Example Cloud</h2>
-<p>Account type: photo storage. Preference: keep a family copy of selected photos.</p>
-<details><summary>See a sample handoff note</summary>
-<p>I would like the designated person to check the provider’s official process for retaining family photos. This sample does not grant access and is not a request to the service.</p></details>
+<p class="lbl">Sample workbench</p><h2 class="h2l">Build a digital legacy checklist</h2>
+<p>Choose fictional accounts and what you’d like someone to look into. No accounts are connected. Your choices disappear when you refresh, unless you download a copy.</p>
+<div id="planner">
+<div class="planner-fields">
+<div><label for="demo-account">Sample account</label><select id="demo-account"></select></div>
+<div><label for="demo-action">Preferred next step</label><select id="demo-action"></select></div>
+</div>
+<div class="planner-buttons"><button type="button" id="demo-save" class="bp" disabled>Add to checklist</button><button type="button" id="demo-cancel" class="bo" hidden>Cancel edit</button></div>
+<p id="demo-status" role="status" aria-live="polite" aria-atomic="true"></p>
+<h3 id="demo-list-title">Your sample checklist</h3>
+<p id="demo-empty">No accounts added yet.</p>
+<ul id="demo-list" aria-labelledby="demo-list-title"></ul>
+<div class="planner-buttons"><button type="button" id="demo-review" class="bp" disabled>Review checklist</button><button type="button" id="demo-reset" class="bo" disabled>Reset checklist</button></div>
+<div id="demo-review-panel" hidden>
+<h3 tabindex="-1" id="demo-review-title">Review your sample checklist</h3>
+<p>Only the choices below will appear in your download.</p>
+<ol id="demo-review-list"></ol>
+<p>This is not a will, authorization, or provider request. A person with the appropriate authority would need to check the provider’s official process separately.</p>
+<button type="button" class="bp" id="demo-download">Download checklist (.txt)</button>
+</div>
+</div>
 </div></section>
 <footer><div class="wrap">Afterstate preview. No account, payment, or information collection.</div></footer>
+<script>
+'use strict';
+const accounts=[
+ {id:'photos',label:'Example Photos',actions:['Ask about keeping a family copy','Review account closure options']},
+ {id:'mail',label:'Example Mail',actions:['Identify messages worth preserving','Ask how an authorized person can close the inbox']},
+ {id:'social',label:'Example Social',actions:['Ask whether memorialization is available','Review profile removal options']},
+ {id:'stream',label:'Example Streaming',actions:['Check whether renewal can be stopped','Review what happens to the profile when access ends']}
+];
+const get=id=>document.getElementById('demo-'+id);
+const account=get('account'),action=get('action'),list=get('list'),empty=get('empty');
+const save=get('save'),cancel=get('cancel'),review=get('review'),reset=get('reset');
+const panel=get('review-panel'),reviewList=get('review-list'),status=get('status');
+const picks=new Map();
+let editing=null;
+const selected=()=>accounts.find(item=>item.id===account.value);
+const announce=text=>{status.textContent=text;};
+function actions(){
+ const item=selected();
+ action.replaceChildren(new Option('Choose a next step',''),...item.actions.map((label,i)=>new Option(label,String(i))));
+ save.disabled=true;
+}
+function finishEdit(){
+ editing=null;
+ account.disabled=false;
+ save.textContent='Add to checklist';
+ cancel.hidden=true;
+}
+function hideReview(){panel.hidden=true;reviewList.replaceChildren();}
+function render(){
+ list.replaceChildren();
+ empty.hidden=picks.size>0;
+ review.disabled=reset.disabled=picks.size===0;
+ for(const [id,index] of picks){
+  const item=accounts.find(entry=>entry.id===id);
+  const li=document.createElement('li');
+  const strong=document.createElement('strong');
+  strong.textContent=item.label;
+  li.append(strong,document.createTextNode(': '+item.actions[index]));
+  const controls=document.createElement('div');
+  controls.className='planner-buttons';
+  for(const [label,onClick] of [['Edit',()=>{
+   editing=id;hideReview();account.value=id;actions();action.value=String(index);account.disabled=true;
+   save.textContent='Save change';save.disabled=false;cancel.hidden=false;action.focus();announce('Editing '+item.label+'.');
+  }],['Remove',()=>{
+   if(editing===id)finishEdit();
+   picks.delete(id);hideReview();render();
+   account.disabled?action.focus():account.focus();
+   announce('Removed '+item.label+'.');
+  }]]){
+   const button=document.createElement('button');
+   button.type='button';button.className='bo';button.textContent=label;
+   button.setAttribute('aria-label',label+' '+item.label);
+   button.addEventListener('click',onClick);
+   controls.append(button);
+  }
+  li.append(controls);list.append(li);
+ }
+}
+function lines(){
+ return Array.from(picks,([id,index])=>{
+  const item=accounts.find(entry=>entry.id===id);
+  return item.label+': '+item.actions[index];
+ });
+}
+for(const item of accounts)account.append(new Option(item.label,item.id));
+actions();
+account.addEventListener('change',actions);
+action.addEventListener('change',()=>{save.disabled=action.value==='';});
+save.addEventListener('click',()=>{
+ const item=selected();
+ const index=Number(action.value);
+ if(action.value===''||!Number.isInteger(index)||!item.actions[index])return;
+ if(!editing&&picks.has(item.id)){
+  announce(item.label+' is already in the checklist. Use Edit to change it.');
+  return;
+ }
+ const updated=Boolean(editing);
+ picks.set(item.id,index);finishEdit();actions();hideReview();render();
+ if(updated)account.focus();
+ announce((updated?'Updated ':'Added ')+item.label+'.');
+});
+cancel.addEventListener('click',()=>{finishEdit();actions();account.focus();announce('Edit canceled.');});
+reset.addEventListener('click',()=>{
+ picks.clear();finishEdit();account.selectedIndex=0;actions();hideReview();render();account.focus();
+ announce('Checklist reset.');
+});
+review.addEventListener('click',()=>{
+ if(!picks.size)return;
+ reviewList.replaceChildren(...lines().map(line=>{const li=document.createElement('li');li.textContent=line;return li;}));
+ panel.hidden=false;get('review-title').focus();
+});
+get('download').addEventListener('click',()=>{
+ if(panel.hidden||!picks.size)return;
+ const content=['Afterstate sample digital legacy checklist','Fictional examples only. This is not a will, authorization, or provider request.','',...lines().map((line,i)=>(i+1)+'. '+line),'','An authorized person should verify each provider’s official process separately.',''].join('\n');
+ const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));
+ const link=document.createElement('a');
+ link.href=url;link.download='afterstate-sample-checklist.txt';link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ announce('Sample checklist download started.');
+});
+render();
+</script>
 </body></html>
