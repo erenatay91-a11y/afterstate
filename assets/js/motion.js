@@ -11,13 +11,8 @@
     '.hero .lbl, .hero .bh, .hero .hl, .hero .bp, .hero .note',
     '#how .how-h',
     '#how .how-steps li',
-    '#problem .lbl, #problem .h2l',
-    '#problem .pi',
-    '#solution .lbl, #solution .h2l',
-    '#solution .ft',
-    '#solution .fg ~ .small',
-    '.dark .lbl, .dark .h2l',
-    '.dark .si',
+    '#how .safe-line',
+    '.strip .logo-strip, .strip .strip-note',
     '.cta-h, .cta-h ~ .bp, .cta-h ~ .note'
   ];
   var all = [];

@@ -111,8 +111,11 @@ let store = {};
 let dom = open('http://localhost/');
 await waitFor(() => $(dom, '.hero a[data-start]').getAttribute('href') === '/app/?demo=1#/signup', 'landing CTA');
 ok(true, 'landing has one main button that opens sign up');
-ok($$(dom, '#problem .pi').length === 3, 'landing states the problem in three points');
-ok($$(dom, '#solution .ft').length === 3 && $$(dom, '#solution img').length === 3, 'landing shows the three step solution with the illustrations');
+ok(!$(dom, '#problem') && !$(dom, '#solution') && !$(dom, '.sec.dark'), 'landing is short: no separate problem, solution or safety sections');
+ok($$(dom, '#how .how-steps li img').length === 3, 'how it works keeps the three step illustrations');
+ok(/Silence alone never opens your plan/.test($(dom, '#how .safe-line').textContent), 'safety is one line under the steps');
+await waitFor(() => $$(dom, '[data-logo-strip] a[data-strip] .logo-ic svg').length === 14, 'logo strip');
+ok($$(dom, '[data-logo-strip] a').every((a) => a.getAttribute('href') === '/platforms' && a.getAttribute('aria-label')), 'a strip of platform logos links to the platform list');
 ok(/150\+/.test($(dom, '[data-platform-count]').textContent), 'landing counts the platforms from the catalog');
 ok(!$(dom, 'form[data-waitlist]') && !$(dom, '#pricing'), 'landing is simple: no waitlist form, no pricing block');
 {
@@ -122,8 +125,8 @@ ok(!$(dom, 'form[data-waitlist]') && !$(dom, '#pricing'), 'landing is simple: no
   ok(/^Your accounts\s*outlive you\.$/.test(hero.querySelector('h1').textContent.trim()) && /Leave clear instructions for the people you trust\./.test(hero.textContent), 'the hero has the new headline and line');
   ok(hero.querySelector('h1 em').textContent === 'outlive you.' && $(dom, '#how .how-h em'), 'headlines keep the italic red second part, like the rest of the site');
   const steps = $$(dom, '#how .how-steps li');
-  ok(steps.length === 3 && steps.map((li) => li.textContent.trim()).join('|') === 'Choose accounts|Set your wishes|Name a contact' && steps.every((li) => li.querySelector('svg.how-ic')),
-    'how it works sits under the hero with three steps and line icons');
+  ok(steps.length === 3 && steps.map((li) => li.querySelector('h3').textContent).join('|') === 'Choose accounts|Set your wishes|Name a contact' && steps.every((li) => li.querySelector('.small')),
+    'how it works sits under the hero with three steps, each with a short line');
   ok(hero.nextElementSibling && hero.nextElementSibling.id === 'how', 'how it works comes right after the hero');
 }
 dom.window.close();
