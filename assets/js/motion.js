@@ -1,6 +1,6 @@
 // Calm scroll motion for the homepage: things rise in gently as they come into view,
 // the illustrations drift a little, and a thin line at the top shows how far you have read.
-// The head of the page adds the "motion" class only when the visitor has not asked for less motion.
+// The head of the page adds the "motion" class; visitors who asked for less motion also get "calm": fades only.
 (function () {
   var root = document.documentElement;
   window.__afterstateMotion = true;
@@ -25,7 +25,7 @@
       var el = items[i];
       if (el.hasAttribute('data-reveal')) continue;
       el.setAttribute('data-reveal', '');
-      el.style.setProperty('--d', (i * 0.12).toFixed(2) + 's');
+      el.style.setProperty('--d', (i * 0.15).toFixed(2) + 's');
       all.push(el);
     }
   });
@@ -41,7 +41,8 @@
   all.forEach(function (el) { io.observe(el); });
 
   // Soft drift for the illustrations and the reading line at the top.
-  var imgs = Array.prototype.slice.call(document.querySelectorAll('.fm img'));
+  var calm = root.classList.contains('calm');
+  var imgs = calm ? [] : Array.prototype.slice.call(document.querySelectorAll('.fm img'));
   var bar = document.createElement('div');
   bar.className = 'readline';
   bar.setAttribute('aria-hidden', 'true');
@@ -53,12 +54,12 @@
     var vh = window.innerHeight || 1;
     var max = Math.max(1, document.documentElement.scrollHeight - vh);
     bar.style.transform = 'scaleX(' + Math.min(1, Math.max(0, window.scrollY / max)).toFixed(4) + ')';
-    var range = window.innerWidth < 700 ? 8 : 16;
+    var range = window.innerWidth < 700 ? 14 : 28;
     imgs.forEach(function (img) {
       var r = img.parentNode.getBoundingClientRect();
       if (r.bottom < 0 || r.top > vh) return;
       var t = ((r.top + r.height / 2) - vh / 2) / vh; // about -1 to 1
-      img.style.transform = 'translate3d(0,' + (t * range).toFixed(1) + 'px,0) scale(1.08)';
+      img.style.transform = 'translate3d(0,' + (t * range).toFixed(1) + 'px,0) scale(1.12)';
     });
   }
   function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
