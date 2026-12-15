@@ -14,7 +14,13 @@
   function clean(err) {
     var m = (err && (err.message || err.error_description)) || 'Something went wrong. Please try again.';
     if (/duplicate key|already exists/i.test(m)) m = 'That is already saved.';
-    if (/JWT|session/i.test(m) && !/Verification/.test(m)) m = 'Please sign in again.';
+    if (/invalid login credentials/i.test(m)) m = 'Email or password is not right. Try again, or reset your password.';
+    else if (/email not confirmed/i.test(m)) m = 'Please confirm your email first. We sent you a link when you signed up.';
+    else if (/user already registered/i.test(m)) m = 'This email already has an account. Sign in, or reset your password.';
+    else if (/password should be at least|weak password/i.test(m)) m = 'Please choose a password of at least 8 characters.';
+    else if (/same password|different from the old/i.test(m)) m = 'Please choose a password you have not used here before.';
+    else if (/rate limit|too many/i.test(m)) m = 'Too many tries. Please wait a few minutes and try again.';
+    else if (/JWT|session/i.test(m) && !/Verification/.test(m)) m = 'Please sign in again.';
     return m;
   }
   function appUrl(hash) {
@@ -68,6 +74,19 @@
       sendMagicLink: function (email, next) {
         return run(sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: signInUrl(next), shouldCreateUser: true } }));
       },
+      // Email and password. With email confirmation on, a new account has no session until the link is clicked.
+      signUp: async function (email, password, next) {
+        var r = await sb.auth.signUp({ email: email, password: password, options: { emailRedirectTo: signInUrl(next) } });
+        if (r.error) fail(clean(r.error));
+        return { confirm: !r.data.session };
+      },
+      signInWithPassword: function (email, password) {
+        return run(sb.auth.signInWithPassword({ email: email, password: password }));
+      },
+      sendPasswordReset: function (email) {
+        return run(sb.auth.resetPasswordForEmail(email, { redirectTo: signInUrl('/set-password') }));
+      },
+      setPassword: function (password) { return run(sb.auth.updateUser({ password: password })); },
       user: uid,
       onAuth: function (cb) { sb.auth.onAuthStateChange(function (_e, s) { cb(s ? s.user : null); }); },
       signOut: function () { return sb.auth.signOut(); },
@@ -178,7 +197,7 @@
       var d0 = load();
       var u0 = d0.users.find(function (x) { return x.email === loginEmail; });
       if (!u0) { u0 = { id: id(), email: loginEmail }; d0.users.push(u0); d0.profiles[u0.id] = { id: u0.id, full_name: null, last_checkin_at: now() }; }
-      d0.session = u0.id; save(d0);
+      u0.confirmed = true; d0.session = u0.id; save(d0);
       params.delete('demo_login');
       var rest = params.toString();
       history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
@@ -200,6 +219,41 @@
         return tx(function (d) {
           if (!validEmail(email)) fail('Please enter a valid email address.');
           mail(d, email.toLowerCase(), 'Your Afterstate sign in link', signInUrl(next, { demo_login: email.toLowerCase() }));
+        });
+      },
+      // Demo only: passwords sit in this browser's localStorage. Real mode never sees or stores a password.
+      signUp: function (email, password, next) {
+        return tx(function (d) {
+          email = (email || '').toLowerCase();
+          if (!validEmail(email)) fail('Please enter a valid email address.');
+          if ((password || '').length < 8) fail('Please choose a password of at least 8 characters.');
+          var u = d.users.find(function (x) { return x.email === email; });
+          if (u && u.password) fail('This email already has an account. Sign in, or reset your password.');
+          if (!u) { u = { id: id(), email: email }; d.users.push(u); d.profiles[u.id] = { id: u.id, full_name: null, last_checkin_at: now() }; }
+          u.password = password; u.confirmed = false;
+          mail(d, email, 'Confirm your Afterstate account', signInUrl(next, { demo_login: email }));
+          return { confirm: true };
+        });
+      },
+      signInWithPassword: function (email, password) {
+        return tx(function (d) {
+          var u = d.users.find(function (x) { return x.email === (email || '').toLowerCase(); });
+          if (!u || !u.password || u.password !== password) fail('Email or password is not right. Try again, or reset your password.');
+          if (u.confirmed === false) fail('Please confirm your email first. We sent you a link when you signed up.');
+          d.session = u.id;
+        }).then(function () { emit(load()); });
+      },
+      sendPasswordReset: function (email) {
+        return tx(function (d) {
+          email = (email || '').toLowerCase();
+          if (!validEmail(email)) fail('Please enter a valid email address.');
+          if (d.users.some(function (x) { return x.email === email; })) mail(d, email, 'Reset your Afterstate password', signInUrl('/set-password', { demo_login: email }));
+        });
+      },
+      setPassword: function (password) {
+        return tx(function (d) {
+          if ((password || '').length < 8) fail('Please choose a password of at least 8 characters.');
+          me(d).password = password;
         });
       },
       user: function () { return tx(function (d) { return d.users.find(function (x) { return x.id === d.session; }) || null; }); },

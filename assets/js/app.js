@@ -65,25 +65,93 @@
     });
   }
 
-  // ---------------------------------------------------------------- sign in
-  function signInView(next, note) {
-    var input = el('input', { type: 'email', name: 'email', autocomplete: 'email', placeholder: 'you@email.com', required: true });
+  // ---------------------------------------------------------------- sign in, sign up, forgot password
+  var EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  function passwordInput(autocomplete) {
+    return el('input', { type: 'password', name: 'password', autocomplete: autocomplete, minlength: '8', required: true });
+  }
+  function switchLink(text, mode, next, note) {
+    return el('button', { type: 'button', class: 'linkbtn', text: text, 'data-mode': mode, onclick: function () { signInView(next, note, mode); } });
+  }
+  function signInView(next, note, mode) {
+    mode = mode || 'signin';
+    var email = el('input', { type: 'email', name: 'email', autocomplete: 'email', placeholder: 'you@email.com', required: true });
+    var pass = mode === 'signin' ? passwordInput('current-password') : mode === 'signup' ? passwordInput('new-password') : null;
     var m = msgEl();
-    var btn = el('button', { type: 'submit', class: 'bp', text: 'Email me a sign in link →' });
-    var form = el('form', { class: 'form', novalidate: true, onsubmit: function (e) {
+    var labels = { signin: 'Sign in →', signup: 'Create account →', forgot: 'Email me a reset link →', link: 'Email me a sign in link →' };
+    var btn = el('button', { type: 'submit', class: 'bp', text: labels[mode] });
+    var form = el('form', { class: 'form auth', 'data-auth': mode, novalidate: true, onsubmit: function (e) {
       e.preventDefault();
-      var email = input.value.trim().toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return say(m, 'Please enter a valid email address.');
+      var addr = email.value.trim().toLowerCase();
+      if (!EMAIL_RE.test(addr)) return say(m, 'Please enter a valid email address.');
+      if (pass && mode === 'signup' && pass.value.length < 8) return say(m, 'Please choose a password of at least 8 characters.');
+      if (pass && !pass.value) return say(m, 'Please enter your password.');
       busy(btn, async function () {
         try {
-          await api.sendMagicLink(email, next);
-          say(m, 'Check your inbox. The link signs you in on this device and works once.', true);
+          if (mode === 'signin') {
+            await api.signInWithPassword(addr, pass.value);
+            if (next) { location.hash = '#' + next; }
+            await boot();
+            return;
+          }
+          if (mode === 'signup') {
+            var r = await api.signUp(addr, pass.value, next);
+            if (r && r.confirm) say(m, 'Almost there. We sent a link to ' + addr + '. Click it to confirm your email, then you are signed in.', true);
+            else await boot();
+          } else if (mode === 'forgot') {
+            await api.sendPasswordReset(addr);
+            say(m, 'If there is an account for ' + addr + ', a reset link is on its way. It works once.', true);
+          } else {
+            await api.sendMagicLink(addr, next);
+            say(m, 'Check your inbox. The link signs you in on this device and works once.', true);
+          }
           if (api.mode === 'demo') drawDemo();
         } catch (err) { say(m, errText(err)); }
       });
-    } }, [el('label', { class: 'sr', text: 'Email address' }), input, btn, m]);
-    render(header('Sign in', h1('Your plan,', 'in one place.'), note || 'No password. We email you a link that signs you in.').concat([form,
-      el('p', { class: 'note', text: 'During the pilot, plans are kept in the EU. You can delete your account and everything in it at any time.' })]), 'Sign in');
+    } }, [
+      field('Email', email),
+      pass ? field(mode === 'signup' ? 'Choose a password (8 characters or more)' : 'Password', pass) : null,
+      btn, m
+    ]);
+    var titles = {
+      signin: ['Sign in', h1('Your plan,', 'in one place.'), note || 'Sign in with your email and password. You stay signed in on this device until you sign out.'],
+      signup: ['Create account', h1('Start your plan,', 'it takes minutes.'), note || 'Create an account with your email and a password. We send one email to confirm it is yours.'],
+      forgot: ['Reset password', h1('Forgot your', 'password?'), 'We email you a link. It opens a page where you choose a new password.'],
+      link: ['Sign in by email', h1('No password', 'at hand?'), 'We email you a link that signs you in on this device.']
+    };
+    var t = titles[mode];
+    var links = el('div', { class: 'authlinks' }, mode === 'signin' ? [
+      switchLink('New here? Create an account', 'signup', next, note),
+      switchLink('Forgot your password?', 'forgot', next, note),
+      switchLink('Email me a sign in link instead', 'link', next, note)
+    ] : mode === 'signup' ? [
+      switchLink('Already have an account? Sign in', 'signin', next, note)
+    ] : [
+      switchLink('Back to sign in', 'signin', next, note)
+    ]);
+    render(header(t[0], t[1], t[2]).concat([form, links,
+      el('p', { class: 'note', text: 'During the pilot, plans are kept in the EU. You can delete your account and everything in it at any time.' })]), t[0]);
+  }
+
+  // Reached from the reset email (signed in for this one purpose), or from Account.
+  function setPasswordView(fromReset) {
+    var pass = passwordInput('new-password');
+    var m = msgEl();
+    var btn = el('button', { type: 'submit', class: 'bp', text: 'Save new password →' });
+    var form = el('form', { class: 'form auth', 'data-auth': 'set-password', novalidate: true, onsubmit: function (e) {
+      e.preventDefault();
+      if (pass.value.length < 8) return say(m, 'Please choose a password of at least 8 characters.');
+      busy(btn, async function () {
+        try {
+          await api.setPassword(pass.value);
+          pass.value = '';
+          say(m, 'Saved. Use this password next time you sign in.', true);
+        } catch (err) { say(m, errText(err)); }
+      });
+    } }, [field('New password (8 characters or more)', pass), btn, m]);
+    return render(header('Password', h1(fromReset ? 'Choose a' : 'Set your', 'new password.'),
+      fromReset ? 'You are signed in from the reset link. Pick a new password to finish.' : 'Signed in as ' + state.user.email + '.').concat([form,
+      el('a', { class: 'bl', href: '#/plan', text: 'Go to my plan' })]), 'Password');
   }
 
   // ---------------------------------------------------------------- owner: plan
@@ -350,6 +418,11 @@
     } });
     var nodes = header('Account', h1('Your account', ''), 'Signed in as ' + state.user.email + '.');
     nodes.push(nameBox());
+    nodes.push(el('div', { class: 'box' }, [
+      el('h2', { style: 'margin:0', text: 'Password' }),
+      el('p', { class: 'small', style: 'margin:6px 0 12px', text: 'Set a password to sign in without waiting for an email. If you joined with an email link, you do not have one yet.' }),
+      el('a', { class: 'bl', href: '#/password', text: 'Set or change password' })
+    ]));
     nodes.push(el('div', { class: 'row' }, [
       el('button', { type: 'button', class: 'bl', text: 'Sign out', onclick: async function () { await api.signOut(); state.user = null; route(); } }), del
     ]));
@@ -426,7 +499,9 @@
     var parts = h.split('/');
     var name = parts[0] || 'plan';
     drawNav(name);
-    if (!state.user) return signInView(h ? '/' + h : null, name === 'invite' ? 'Sign in with the email address the invitation was sent to.' : null);
+    if (!state.user) return name === 'invite'
+      ? signInView('/' + h, 'Use the email address the invitation was sent to. New to Afterstate? Create an account first.', 'signup')
+      : signInView(h ? '/' + h : null, null);
     try {
       if (name === 'plan') await planView();
       else if (name === 'contacts') await contactsView();
@@ -436,6 +511,8 @@
       else if (name === 'invite') await inviteView(parts[1]);
       else if (name === 'handover') await handoverView(parts[1]);
       else if (name === 'account') accountView();
+      else if (name === 'set-password') setPasswordView(true);
+      else if (name === 'password') setPasswordView(false);
       else if (name === 'admin') await adminView();
       else go('plan');
     } catch (err) {

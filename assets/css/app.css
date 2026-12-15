@@ -34,3 +34,9 @@
 .demo a{color:#dd8b72;word-break:break-all}
 .demo button{background:none;border:1px solid rgba(245,240,232,.3);color:#f5f0e8;font:inherit;padding:4px 8px;margin:6px 6px 0 0;cursor:pointer}
 .demo .mail{border-top:1px solid rgba(245,240,232,.15);padding:8px 0}
+.authlinks{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:22px 0 8px}
+.linkbtn{background:none;border:0;padding:0;color:var(--a);font:inherit;font-size:16px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:32px}
+.form.auth{flex-direction:column;align-items:stretch;max-width:460px}
+.form.auth .field{margin:0 0 4px;max-width:none}
+.form.auth .field input{flex:none;width:100%;box-sizing:border-box}
+.form.auth .bp{align-self:flex-start}

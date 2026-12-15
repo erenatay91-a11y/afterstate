@@ -68,3 +68,10 @@ update public.app_settings set payments_enabled = true;
 * Supabase ücretsiz planda proje bir hafta kullanılmazsa durur. Pilot başlarken Pro plana geçmek gerekebilir.
 * Fiyat şu an canlı sitedeki gibi 99.99 USD. Kurucu fiyatı istersen `config.js` içindeki `foundingPrice` alanına yaz.
 * Site ve uygulama İngilizce, KVKK metni Türkçe. Türkiye pilotu için uygulamanın Türkçe sürümü ayrı bir iş.
+
+## Şifreli üyelik (PR: afterstate-password-auth)
+
+1. Authentication > Emails > Templates > **Confirm signup**: konu `Confirm your Afterstate account`, gövde `supabase/templates/confirm_signup.html`.
+2. Authentication > Emails > Templates > **Reset Password**: konu `Reset your Afterstate password`, gövde `supabase/templates/reset_password.html`.
+3. Authentication > Sign In / Providers > **Email**: "Confirm email" açık kalsın; "Minimum password length" 8 olsun.
+4. Dönüş adresleri değişmedi (`/app/**` yeterli).
