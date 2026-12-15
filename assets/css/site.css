@@ -206,3 +206,50 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .hero-tree::before{height:min(112vw,560px);max-height:none;background:linear-gradient(0deg,#f5f0e8 0%,rgba(245,240,232,.94) 10%,rgba(245,240,232,.7) 22%,rgba(245,240,232,.32) 36%,rgba(245,240,232,0) 50%)}
 .hero-in{margin-top:-64px}
 }
+
+/* build 6.9: phones. One short header row with a Menu button, the tree fades into the page, tidy cards. */
+body{overflow-x:clip}
+.mbtn{display:none}
+.hero-img{-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 58%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.18) 91%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 58%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.18) 91%,transparent 100%)}
+@media (max-width:760px){
+.ni{flex-wrap:wrap;gap:0 12px;min-height:60px;padding-top:6px;padding-bottom:6px}
+.logo{font-size:32px}
+.navjs .mbtn{display:inline-flex;align-items:center;justify-content:center;margin-left:auto;width:46px;height:46px;padding:0;border:1px solid var(--r);background:rgba(255,255,255,.35);cursor:pointer;color:var(--ink)}
+.mbars{display:flex;flex-direction:column;gap:5px;width:18px}
+.mbars i{display:block;height:1.5px;background:currentColor;transition:transform .2s ease,opacity .2s ease}
+.nav.open .mbars i:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+.nav.open .mbars i:nth-child(2){opacity:0}
+.nav.open .mbars i:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+.navjs .nav:not(.open) .nl,.navjs .nav:not(.open) .ni>.bs{display:none}
+.navjs .nav.open .nl{display:flex;flex-direction:column;flex-wrap:nowrap;order:5;width:100%;margin-top:8px;border-top:1px solid var(--r)}
+.navjs .nav.open .nl a{font-size:13px;padding:15px 2px;border-bottom:1px solid rgba(212,204,188,.6)}
+.navjs .nav.open .ni>.bs{order:6;width:100%;justify-content:center;min-height:50px;margin:14px 0 10px}
+.hero-tree::before{display:none}
+.hero-img{-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.6) 68%,rgba(0,0,0,.22) 85%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.6) 68%,rgba(0,0,0,.22) 85%,transparent 100%)}
+.hero-tree .bh{font-size:clamp(42px,12.5vw,58px);margin-bottom:16px}
+.hl{font-size:19px;margin-bottom:24px}
+.hero-tree .bp,.cta-h + .bp{display:flex;width:100%;justify-content:center}
+.sec{padding:44px 0}
+.h2l{font-size:clamp(32px,9.5vw,44px)}
+.pgrid,.fg{gap:10px}
+.pi,.si,.ft{border-radius:14px;margin:0;padding:18px}
+.pi{gap:12px;background:rgba(255,255,255,.3)}
+.pn{width:30px;font-size:28px}
+.pt1{font-size:20px}
+.si{gap:12px}
+.si .s1{font-size:19px;line-height:1.3;margin-bottom:4px}
+.fm{aspect-ratio:16/10;border-radius:12px;margin-bottom:14px}
+.ft h3{font-size:24px}
+.motion .pi[data-reveal],.motion .si[data-reveal]{transform:translate3d(0,32px,0)}
+.motion .ft[data-reveal]{transform:translate3d(0,40px,0)}
+.cta-h{font-size:clamp(36px,10.5vw,48px)}
+.pbrowse .plist{grid-template-columns:1fr;gap:8px}
+.pbrowse .pd summary,.pbrowse .pd[open] summary{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;font-size:19px;min-height:60px}
+.pbrowse .pd summary .pname{min-width:0;flex:1}
+.pbrowse .box{padding:14px 16px}
+.pdb{padding:0 16px 16px}
+.foot .wrap{flex-direction:column;gap:6px}
+}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){.mbars i{transition:none}}
+.ni:has(.nl:empty) .mbtn{display:none!important}
+.box,.pd,.pi,.si,.ft{overflow-wrap:break-word}

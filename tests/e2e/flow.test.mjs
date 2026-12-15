@@ -112,6 +112,17 @@ let dom = open('http://localhost/');
 await waitFor(() => $(dom, '.hero a[data-start]').getAttribute('href') === '/app/?demo=1#/signup', 'landing CTA');
 ok(true, 'landing has one main button that opens sign up');
 ok($$(dom, '#problem .pi').length === 3, 'landing states the problem in three points');
+{
+  const mb = await waitFor(() => $(dom, '.nav .mbtn'), 'menu button');
+  const nav = $(dom, '.nav');
+  ok(dom.window.document.documentElement.classList.contains('navjs') && mb.getAttribute('aria-controls') === $(dom, '.nav .nl').id && !nav.classList.contains('open'), 'phones get one Menu button that controls the header links');
+  click(dom, mb);
+  ok(nav.classList.contains('open') && mb.getAttribute('aria-expanded') === 'true', 'the Menu button opens the links');
+  click(dom, $(dom, '.nav .nl a'));
+  ok(!nav.classList.contains('open') && mb.getAttribute('aria-expanded') === 'false', 'choosing a link closes the menu');
+  const css = fs.readFileSync(path.join(ROOT, 'assets/css/site.css'), 'utf8');
+  ok(/\.hero-img\{-webkit-mask-image:linear-gradient\(to bottom/.test(css) && /body\{overflow-x:clip\}/.test(css) && /\.navjs \.nav:not\(\.open\) \.nl/.test(css), 'the tree photo itself fades out at the bottom, nothing can push the page sideways, and links fold away on phones');
+}
 ok($$(dom, '#how .ft').length === 3 && $$(dom, '#how img').length === 3, 'landing shows the three step solution as How it works, with the illustrations');
 ok(!$(dom, '#solution') && $(dom, '#problem .pgrid') && $$(dom, '#problem .pgrid .pi').length === 3, 'the problem boxes sit under the problem text, and there is one solution section');
 ok(['top', 'problem', 'how'].every((id, i, a) => !i || $(dom, '#' + a[i - 1]).compareDocumentPosition($(dom, '#' + id)) & 4) && $(dom, '#how').compareDocumentPosition($(dom, '.sec.dark')) & 4, 'the page runs hero, problem, how it works, then the dark safety block');

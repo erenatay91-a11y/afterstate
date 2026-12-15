@@ -17,6 +17,25 @@
     window.addEventListener('resize', setNav);
   } catch (e) {}
   try {
+    // Phones: the menu links fold behind one Menu button, so the header stays one short row.
+    d.classList.add('navjs');
+    var setupMenu = function () {
+      var nav = document.querySelector('.nav'), row = nav && nav.querySelector('.ni'), links = row && row.querySelector('.nl');
+      if (!links || row.querySelector('.mbtn')) return;
+      if (!links.id) links.id = 'main-menu';
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'mbtn'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', links.id);
+      b.innerHTML = '<span class="mbars" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr">Menu</span>';
+      var close = function () { nav.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); };
+      b.addEventListener('click', function () { var o = !nav.classList.contains('open'); nav.classList.toggle('open', o); b.setAttribute('aria-expanded', o ? 'true' : 'false'); });
+      row.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) close(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('open')) { close(); b.focus(); } });
+      window.addEventListener('hashchange', close);
+      row.insertBefore(b, links);
+    };
+    document.addEventListener('DOMContentLoaded', setupMenu);
+  } catch (e) {}
+  try {
     // Homepage motion. Visitors who asked for less motion get fades only ("calm").
     if (d.hasAttribute('data-motion') && 'IntersectionObserver' in window) {
       d.classList.add('motion');
