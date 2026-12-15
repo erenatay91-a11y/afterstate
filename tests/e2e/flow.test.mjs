@@ -89,7 +89,9 @@ function linkIn(mail) { return mail.text.match(/https?:\/\/\S+/)[0]; }
 async function signIn(store, email, startUrl = 'http://localhost/app/') {
   if (store.local && store.local.afterstate_demo_db) store = as(store, null);
   let dom = open(startUrl, store);
-  const form = await waitFor(() => $(dom, 'main form'), 'sign in form for ' + email);
+  await waitFor(() => $(dom, 'main form[data-auth=signin]'), 'sign in form for ' + email);
+  click(dom, $(dom, 'button[data-mode=link]'));
+  const form = await waitFor(() => $(dom, 'main form[data-auth=link]'), 'email link form for ' + email);
   type(dom, form.querySelector('input[type=email]'), email);
   submit(dom, form);
   await waitFor(() => /Check your inbox/.test(text(dom)), 'magic link sent');
@@ -173,7 +175,11 @@ ok(invite && /Eren Test/.test(invite.subject), 'invitation email goes to the con
 dom = open(linkIn(invite), as(store, null));
 await waitFor(() => /invitation was sent to/.test(text(dom)), 'invite asks to sign in');
 ok(true, 'invite link asks a signed out person to sign in');
-const sf = $(dom, 'main form'); type(dom, sf.querySelector('input'), 'sister@example.com'); submit(dom, sf);
+ok($(dom, 'main form[data-auth=signup]'), 'invite link opens create account for a newcomer');
+click(dom, $(dom, 'button[data-mode=signin]'));
+await waitFor(() => $(dom, 'button[data-mode=link]'), 'sign in links');
+click(dom, $(dom, 'button[data-mode=link]'));
+const sf = await waitFor(() => $(dom, 'main form[data-auth=link]'), 'link form'); type(dom, sf.querySelector('input'), 'sister@example.com'); submit(dom, sf);
 await waitFor(() => /Check your inbox/.test(text(dom)), 'sister link sent');
 store = dump(dom); dom.window.close();
 dom = open(linkIn(lastMailTo(store, 'sister@example.com', 'sign in')), store);
@@ -264,6 +270,74 @@ const after = db(dump(dom));
 ok(after.plan.length === 0 && after.contacts.length === 0 && after.requests.length === 0, 'account delete removes plan, contacts and requests');
 await sleep(300); // let the page finish signing out before closing it
 dom.window.close();
+
+// ------------------------------------------------------------------ email and password
+{
+  let pstore = { local: {}, session: {} };
+  let pd = open('http://localhost/app/', pstore);
+  await waitFor(() => $(pd, 'main form[data-auth=signin] input[type=password]'), 'password sign in form');
+  ok(true, 'sign in page asks for email and password');
+  click(pd, $(pd, 'button[data-mode=signup]'));
+  let f = await waitFor(() => $(pd, 'main form[data-auth=signup]'), 'sign up form');
+  type(pd, f.elements.email, 'pw@example.com'); type(pd, f.elements.password, 'short'); submit(pd, f);
+  await waitFor(() => /at least 8/.test(f.querySelector('.msg').textContent), 'short password refused');
+  ok(true, 'sign up refuses a short password');
+  type(pd, f.elements.password, 'correct horse 1'); submit(pd, f);
+  await waitFor(() => /confirm your email/.test(f.querySelector('.msg').textContent), 'confirm notice');
+  ok(true, 'sign up asks to confirm the email');
+  pstore = dump(pd); pd.window.close();
+  ok(lastMailTo(pstore, 'pw@example.com', 'Confirm'), 'confirmation mail sent');
+
+  pd = open('http://localhost/app/', pstore);
+  f = await waitFor(() => $(pd, 'main form[data-auth=signin]'), 'sign in form');
+  type(pd, f.elements.email, 'pw@example.com'); type(pd, f.elements.password, 'correct horse 1'); submit(pd, f);
+  await waitFor(() => /confirm your email first/.test(f.querySelector('.msg').textContent), 'unconfirmed refused');
+  ok(true, 'unconfirmed account cannot sign in with password');
+  pstore = dump(pd); pd.window.close();
+
+  pd = open(linkIn(lastMailTo(pstore, 'pw@example.com', 'Confirm')), pstore);
+  await waitFor(() => $(pd, '#app-nav a'), 'signed in after confirm');
+  ok(true, 'confirmation link signs the new member in');
+  await goTo(pd, 'account', () => button(pd, 'Sign out'));
+  click(pd, button(pd, 'Sign out'));
+  await waitFor(() => $(pd, 'main form[data-auth=signin]'), 'signed out');
+  f = $(pd, 'main form[data-auth=signin]');
+  type(pd, f.elements.email, 'pw@example.com'); type(pd, f.elements.password, 'wrong password'); submit(pd, f);
+  await waitFor(() => /not right/.test(f.querySelector('.msg').textContent), 'wrong password');
+  ok(true, 'wrong password is refused');
+  type(pd, f.elements.password, 'correct horse 1'); submit(pd, f);
+  await waitFor(() => $(pd, '#app-nav a'), 'password sign in');
+  ok(true, 'member signs in with email and password, no email needed');
+  pstore = dump(pd); pd.window.close();
+
+  // forgot password
+  pstore = as(pstore, null);
+  pd = open('http://localhost/app/', pstore);
+  await waitFor(() => $(pd, 'button[data-mode=forgot]'), 'forgot link');
+  click(pd, $(pd, 'button[data-mode=forgot]'));
+  f = await waitFor(() => $(pd, 'main form[data-auth=forgot]'), 'forgot form');
+  type(pd, f.elements.email, 'pw@example.com'); submit(pd, f);
+  await waitFor(() => /reset link/.test(f.querySelector('.msg').textContent), 'reset sent');
+  pstore = dump(pd); pd.window.close();
+  const reset = lastMailTo(pstore, 'pw@example.com', 'Reset');
+  ok(reset && /next=%2Fset-password/.test(reset.text), 'reset mail leads to the new password page');
+  pd = open(linkIn(reset), pstore);
+  f = await waitFor(() => $(pd, 'main form[data-auth=set-password]'), 'set password form');
+  type(pd, f.elements.password, 'battery staple 2'); submit(pd, f);
+  await waitFor(() => /Saved/.test(f.querySelector('.msg').textContent), 'new password saved');
+  pstore = dump(pd); pd.window.close();
+  ok(db(pstore).users.find((u) => u.email === 'pw@example.com').password === 'battery staple 2', 'new password replaces the old one');
+
+  // a member who joined by email link can set a password from Account
+  pd = await signIn(pstore, 'linkonly@example.com');
+  await goTo(pd, 'account', () => button(pd, 'Set or change password'));
+  click(pd, button(pd, 'Set or change password'));
+  f = await waitFor(() => $(pd, 'main form[data-auth=set-password]'), 'account password form');
+  type(pd, f.elements.password, 'link only pass'); submit(pd, f);
+  await waitFor(() => /Saved/.test(f.querySelector('.msg').textContent), 'account password saved');
+  ok(true, 'email link member sets a password from Account');
+  pd.window.close();
+}
 
 // ------------------------------------------------------------------ production host with the real key
 dom = open('https://afterstate.test/', {}, false);
