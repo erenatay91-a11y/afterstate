@@ -1,0 +1,7 @@
+{
+  "name": "afterstate-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node flow.test.mjs" },
+  "devDependencies": { "jsdom": "26.1.0" }
+}

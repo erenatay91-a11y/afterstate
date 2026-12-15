@@ -1,755 +1,167 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Digital Legacy Planning for Online Accounts | Afterstate</title>
-<meta name="description" content="Make a plan for your email, photos, subscriptions, and social accounts. Explore the Afterstate preview using sample information. No payment required."/>
-<meta name="robots" content="index,follow"/>
-<link rel="canonical" href="https://afterstate.xyz/"/>
-<meta property="og:title" content="Digital Legacy Planning for Online Accounts | Afterstate"/>
-<meta property="og:description" content="Write down your wishes for your online accounts. Explore the preview using sample information. No payment required."/>
-<meta property="og:url" content="https://afterstate.xyz/"/>
-<meta property="og:type" content="website"/>
-<meta property="og:site_name" content="Afterstate"/>
-<meta name="twitter:card" content="summary"/>
-<meta name="twitter:title" content="Digital Legacy Planning for Online Accounts | Afterstate"/>
-<meta name="twitter:description" content="Write down your wishes for your online accounts. Explore the preview using sample information. No payment required."/>
-
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-:root{--p:#f5f0e8;--ink:#0e0e0e;--a:#c8401a;--a-soft:#dd8b72;--m:#8a8070;--r:#d4ccbc;--ok:#2d6a4f;--s:#ede8df;--max:1140px;--gap:clamp(20px,5vw,64px);--body:clamp(18px,1.45vw,22px);--meta:clamp(12px,.95vw,14px);--micro:clamp(11px,.85vw,13px)}
-html{scroll-behavior:smooth}
-html:focus-within{scroll-behavior:smooth}
-body{background:var(--p);color:var(--ink);font-family:'EB Garamond',serif;overflow-x:hidden;font-size:var(--body);line-height:1.55}
-body.app-mode{overflow:hidden}
-body::before{content:'Preview: use sample information only. Do not enter real contact details, passwords, IDs, or financial information.';display:block;position:fixed;left:0;right:0;bottom:0;z-index:120;background:#0e0e0e;color:#f5f0e8;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.6px;text-align:center;padding:8px 12px}
-body.member-view #hero,
-body.member-view #problem,
-body.member-view #how,
-body.member-view #features,
-body.member-view #security,
-body.member-view #pricing,
-body.member-view #faq,
-body.member-view #cta{display:none}
-a{color:inherit}
-a,button,input,select{touch-action:manipulation}
-.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.bp:focus-visible,.bo:focus-visible,.plan-btn:focus-visible,.faq-q:focus-visible,.hb:focus-visible,.mc-btn:focus-visible,.flt:focus-visible,.fi2:focus-visible,.logo:focus-visible,.nl a:focus-visible,.mm a:focus-visible,.fc a:focus-visible{outline:2px solid var(--a);outline-offset:3px}
-body.app-mode>nav,
-body.app-mode>section,
-body.app-mode>footer,
-body.app-mode>.ov,
-body.app-mode>.onb,
-body.app-mode>.db{display:none!important}
-.g{background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E")}
-.app-page{display:none;min-height:100svh;background:var(--p)}
-body.app-mode .app-page{display:block}
-.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--gap)}
-.mono{font-family:'JetBrains Mono',monospace}
-.lbl{font-family:'JetBrains Mono',monospace;font-size:var(--micro);letter-spacing:3px;text-transform:uppercase;color:var(--m);display:block;margin-bottom:14px}
-h1,h2,h3{font-family:'EB Garamond',serif;font-weight:400;line-height:1.0}
-em{color:var(--a);font-style:italic}
-.brand-word{color:var(--a)!important}
-.rule{height:1px;background:var(--r)}
-section{padding:clamp(52px,7vw,96px) 0;border-top:1px solid var(--r)}
-
-/* NAV */
-nav{position:fixed;top:0;left:0;right:0;z-index:99;transition:all .3s}
-nav.s{background:rgba(245,240,232,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--r)}
-.ni{max-width:var(--max);margin:0 auto;padding:0 var(--gap);height:74px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:24px}
-.logo{font-family:'EB Garamond',serif;font-style:italic;font-size:clamp(34px,3vw,46px);line-height:1;color:var(--a);text-decoration:none;letter-spacing:-.02em}
-.nl{display:flex;align-items:center;justify-content:center;gap:18px}
-.nl a{font-family:'JetBrains Mono',monospace;font-size:var(--micro);letter-spacing:1.2px;text-transform:uppercase;color:var(--m);text-decoration:none;transition:color .2s}
-.nl a:hover{color:var(--ink)}
-.na{display:flex;align-items:center;justify-content:flex-end;gap:12px}
-.nav-auth,.nav-profile,.mm-auth,.mm-profile{display:flex;align-items:center;gap:12px}
-.nav-profile,.mm-profile{display:none}
-body.signed-in .nav-auth,body.signed-in .mm-auth{display:none}
-body.signed-in .nav-profile{display:flex}
-body.signed-in .mm-profile{display:flex;flex-direction:column;align-items:center;gap:16px}
-.na .link-btn,.na a.cta,.na .nav-btn{font-family:'JetBrains Mono',monospace;font-size:var(--micro);letter-spacing:1.2px;text-transform:uppercase;cursor:pointer;transition:all .2s;text-decoration:none}
-.na .link-btn{color:var(--a);background:rgba(200,64,26,.04);border:1px solid rgba(200,64,26,.28);padding:9px 14px}
-.na .link-btn:hover{color:#f5f0e8;background:var(--a);border-color:var(--a)}
-.na a.cta{background:var(--a);color:#f5f0e8;padding:9px 18px}
-.na a.cta:hover{opacity:.85}
-.na .nav-btn{padding:9px 16px}
-.hb{display:none;flex-direction:column;gap:5px;cursor:pointer;background:none;border:none;padding:6px}
-.hb span{display:block;width:21px;height:1.5px;background:var(--ink);transition:all .3s}
-.hb.o span:nth-child(1){transform:rotate(45deg) translate(4px,4px)}
-.hb.o span:nth-child(2){opacity:0}
-.hb.o span:nth-child(3){transform:rotate(-45deg) translate(4px,-4px)}
-.mm{display:none;position:fixed;inset:0;background:var(--p);z-index:98;flex-direction:column;align-items:center;justify-content:center;gap:36px}
-.mm.o{display:flex}
-.mm a{font-family:'EB Garamond',serif;font-size:32px;color:var(--ink);text-decoration:none}
-.mm button{font-family:'EB Garamond',serif;font-size:32px;color:var(--ink);text-decoration:none;background:none;border:none;cursor:pointer}
-.mm .mi{font-family:'JetBrains Mono',monospace;font-size:var(--meta);letter-spacing:2px;text-transform:uppercase;border:1px solid rgba(200,64,26,.28);color:var(--a);padding:14px 32px}
-.mm .mc{font-family:'JetBrains Mono',monospace;font-size:var(--meta);letter-spacing:2px;text-transform:uppercase;background:var(--a);color:#f5f0e8;padding:14px 32px}
-
-/* BTN */
-.bp{font-family:'JetBrains Mono',monospace;font-size:var(--meta);letter-spacing:2px;text-transform:uppercase;background:var(--a);color:#f5f0e8;padding:15px 30px;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:opacity .2s;border:none;cursor:pointer}
-.bp:hover{opacity:.85}
-.bo{font-family:'JetBrains Mono',monospace;font-size:var(--meta);letter-spacing:2px;text-transform:uppercase;border:1px solid rgba(221,139,114,.45);color:var(--a);padding:15px 30px;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:all .2s;background:rgba(221,139,114,.04);cursor:pointer}
-.bo:hover{border-color:var(--a);color:var(--a);background:rgba(221,139,114,.08)}
-
-/* HERO */
-#hero{min-height:min(82svh,860px);display:flex;flex-direction:column;justify-content:center;padding-top:74px;border-top:none;position:relative;overflow:hidden}
-.hi{padding-bottom:0;position:relative;z-index:1}
-h1.bh{font-size:clamp(50px,9vw,130px);letter-spacing:-.03em;margin-bottom:clamp(16px,2vw,28px)}
-.hs{font-family:'EB Garamond',serif;font-style:italic;font-size:clamp(18px,2vw,24px);color:var(--ink);opacity:.7;max-width:520px;line-height:1.7;margin-bottom:clamp(22px,3vw,34px)}
-.ha{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-
-/* PROBLEM */
-#problem .grid2{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,56px);align-items:start}
-.h2l{font-size:clamp(32px,4.5vw,66px)}
-.pi{display:flex;gap:14px;padding:clamp(14px,2vw,22px);border:1px solid var(--r);margin-bottom:2px;background:rgba(255,255,255,.15);transition:all .2s}
-.pi:hover{border-color:var(--a);background:rgba(200,64,26,.03)}
-.pn{font-family:'EB Garamond',serif;font-style:italic;font-size:clamp(24px,3vw,38px);color:var(--a);opacity:.3;line-height:1;flex-shrink:0;width:40px}
-.pt p:first-child{font-size:clamp(16px,1.5vw,19px);margin-bottom:6px;line-height:1.3;color:var(--ink)}
-.pt p:last-child{font-family:'JetBrains Mono',monospace;font-size:var(--meta);color:var(--ink);opacity:.55;line-height:1.7}
-
-/* HOW */
-#how{position:relative;overflow:hidden}
-#how::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 12% 18%,rgba(200,64,26,.06),transparent 30%);pointer-events:none}
-.how-head{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:clamp(24px,5vw,72px);align-items:end;margin-bottom:clamp(28px,4vw,42px);position:relative;z-index:1}
-.how-intro{max-width:520px}
-.how-intro p{font-family:'JetBrains Mono',monospace;font-size:var(--meta);line-height:1.8;color:rgba(14,14,14,.62)}
-.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative;z-index:1}
-.st{padding:clamp(22px,2.5vw,32px);border:1px solid var(--r);position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.12));transition:all .3s;min-height:280px;display:flex;flex-direction:column}
-.st:hover{transform:translateY(-3px);border-color:rgba(200,64,26,.42);background:linear-gradient(180deg,rgba(255,255,255,.46),rgba(200,64,26,.04))}
-.st-n{position:absolute;bottom:-18px;right:10px;font-family:'EB Garamond',serif;font-style:italic;font-size:96px;color:transparent;-webkit-text-stroke:1px rgba(200,64,26,.12);line-height:1;pointer-events:none;user-select:none}
-.st-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;position:relative;z-index:1}
-.st-k{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--a)}
-.st-arr{color:var(--a);font-size:18px;line-height:1}
-.st h3{font-size:clamp(22px,2vw,30px);margin-bottom:12px;position:relative;z-index:1;line-height:1.05}
-.st p{font-family:'JetBrains Mono',monospace;font-size:var(--meta);color:rgba(14,14,14,.66);line-height:1.8;position:relative;z-index:1;max-width:22ch}
-.scenario{margin-top:clamp(28px,4vw,46px);border:1px solid var(--r);background:rgba(255,255,255,.16);position:relative;z-index:1}
-.scenario-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;padding:clamp(20px,2.6vw,30px);border-bottom:1px solid var(--r)}
-.scenario-head h3{font-size:clamp(28px,3.2vw,46px);line-height:1;margin-bottom:10px}
-.scenario-head p{font-family:'JetBrains Mono',monospace;font-size:var(--meta);line-height:1.8;color:rgba(14,14,14,.62);max-width:64ch}
-.scenario-badge{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:var(--a);border:1px solid rgba(200,64,26,.24);padding:7px 9px;white-space:nowrap}
-.scenario-flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0}
-.scenario-card{min-height:190px;padding:18px;border-right:1px solid var(--r);display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.06))}
-.scenario-card:last-child{border-right:none}
-.scenario-num{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:var(--a)}
-.scenario-card strong{font-family:'EB Garamond',serif;font-size:24px;font-weight:400;line-height:1.02;color:var(--ink)}
-.scenario-card p{font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.7;color:rgba(14,14,14,.62)}
-.scenario-chip{margin-top:auto;align-self:flex-start;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.3px;text-transform:uppercase;color:rgba(14,14,14,.58);border:1px solid rgba(14,14,14,.1);padding:5px 7px;background:rgba(255,255,255,.18)}
-
-/* FEATURES */
-#features{background:var(--s)}
-.feat-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:clamp(22px,3vw,36px)}
-.ft{padding:clamp(20px,2.4vw,30px);border:1px solid var(--r);background:rgba(255,255,255,.2);transition:background .2s;display:flex;flex-direction:column}
-.ft:hover{background:rgba(255,255,255,.45)}
-.ft-media{aspect-ratio:1.35/1;width:100%;overflow:hidden;border-radius:18px;border:1px solid rgba(14,14,14,.08);margin-bottom:16px;background:#e9e1d2}
-.ft-media img{width:100%;height:100%;display:block;object-fit:cover;filter:saturate(.95) contrast(1.02)}
-.ft h3{font-size:clamp(19px,1.8vw,24px);margin-bottom:10px}
-.ft p{font-family:'JetBrains Mono',monospace;font-size:var(--meta);color:var(--ink);opacity:.55;line-height:1.75}
-.badge{display:inline-block;margin-top:14px;align-self:flex-start;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;border:1px solid var(--a);color:var(--a);padding:4px 8px}
-
-/* SECURITY */
-#security{background:var(--ink);color:var(--p);position:relative;overflow:hidden}
-#security::before{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E");pointer-events:none}
-.sec-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,80px);align-items:center;position:relative;z-index:1}
-.sec-h2{font-size:clamp(30px,4vw,60px);color:var(--p);line-height:1.05;margin-bottom:22px}
-.sec-sub{font-family:'JetBrains Mono',monospace;font-size:var(--meta);color:rgba(245,240,232,.65);line-height:1.8;max-width:440px}
-.si{display:flex;gap:14px;align-items:flex-start;padding:18px 22px;border:1px solid rgba(245,240,232,.1);background:rgba(245,240,232,.03);margin-bottom:2px;transition:all .2s}
-.si:hover{border-color:rgba(200,64,26,.4);background:rgba(200,64,26,.06)}
-.si-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex-shrink:0;margin-top:5px}
-.si p:first-child{font-size:clamp(14px,1.3vw,16px);color:var(--p);margin-bottom:5px;font-weight:400}
-.si p:last-child{font-family:'JetBrains Mono',monospace;font-size:var(--meta);color:rgba(245,240,232,.5);line-height:1.7}
-
-/* PRICING */
-.pr-header{text-align:left;margin-bottom:clamp(24px,3vw,36px)}
-.pr-header h2{font-size:clamp(32px,4.5vw,66px)}
-.pr-header p{font-family:'JetBrains Mono',monospace;font-size:var(--micro);color:var(--m);margin-top:12px;letter-spacing:1px}
-.pr-grid{display:grid;grid-template-columns:minmax(0,520px);gap:2px;max-width:520px;margin:0;align-items:stretch}
-.plan{padding:clamp(22px,2.5vw,32px);border:1px solid var(--r);background:rgba(255,255,255,.15);position:relative;display:flex;flex-direction:column}
-.plan.feat{border-color:var(--a);background:rgba(200,64,26,.04)}
-.plan-badge{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:2.5px;text-transform:uppercase;color:var(--a);margin-bottom:8px;display:block;min-height:16px}
-.plan-n{font-family:'JetBrains Mono',monospace;font-size:var(--micro);letter-spacing:2px;text-transform:uppercase;color:var(--m);margin-bottom:10px}
-.plan-p{font-family:'EB Garamond',serif;font-style:italic;font-size:clamp(32px,3.5vw,52px);color:var(--ink);line-height:1;margin-bottom:6px}
-.plan.feat .plan-p{color:var(--a)}
-.plan-per{font-family:'JetBrains Mono',monospace;font-size:var(--micro);color:var(--m);margin-bottom:20px}
-.plan-fs{list-style:none;margin-bottom:20px}
-.plan-fs li{font-family:'JetBrains Mono',monospace;font-size:var(--meta);color:var(--ink);opacity:.68;padding:8px 0;border-bottom:1px solid var(--r);display:flex;gap:7px;align-items:flex-start;line-height:1.5}
-.plan-fs li::before{content:'→';color:var(--ok);flex-shrink:0}
-.plan.feat .plan-fs li::before{color:var(--a)}
-.plan-btn{width:100%;margin-top:auto;font-family:'JetBrains Mono',monospace;font-size:var(--micro);letter-spacing:2px;text-transform:uppercase;border:none;cursor:pointer;padding:13px;transition:all .2s}
-.plan-btn.p1{background:var(--a);color:#f5f0e8}.plan-btn.p1:hover{opacity:.85}
-.plan-btn.p2{background:transparent;border:1px solid var(--r);color:var(--m)}.plan-btn.p2:hover{border-color:var(--ink);color:var(--ink)}
-
-/* FAQ */
-#faq{background:var(--s)}
-.faq-grid{display:grid;grid-template-columns:1fr 2fr;gap:clamp(22px,4vw,48px);align-items:start}
-.faq-lh{font-size:clamp(28px,4vw,56px);position:sticky;top:90px}
-.faq-item{border:1px solid var(--r);margin-bottom:2px;background:rgba(255,255,255,.2)}
-.faq-q{width:100%;text-align:left;background:transparent;border:none;cursor:pointer;padding:clamp(14px,2vw,22px);display:flex;justify-content:space-between;align-items:center;gap:14px}
-.faq-q span:first-child{font-family:'EB Garamond',serif;font-size:clamp(16px,1.5vw,19px);color:var(--ink);text-align:left;line-height:1.3}
-.faq-q span:last-child{font-family:'JetBrains Mono',monospace;font-size:16px;color:var(--a);flex-shrink:0;transition:transform .3s;line-height:1}
-.faq-item.op .faq-q span:last-child{transform:rotate(45deg)}
-.faq-a{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.4,0,.2,1)}
-.faq-a-in{padding:0 clamp(14px,2vw,22px) clamp(14px,2vw,22px);font-family:'JetBrains Mono',monospace;font-size:var(--meta);color:var(--ink);opacity:.6;line-height:1.85}
-.faq-item.op .faq-a{max-height:300px}
-.faq-q[aria-expanded="true"] span:last-child{transform:rotate(45deg)}
-
-/* B2B - removed */
-
-/* CTA FINAL */
-#cta{text-align:left;position:relative;overflow:hidden}
-#cta::before{content:'';position:absolute;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(200,64,26,.07) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
-.cta-h{font-size:clamp(38px,7vw,96px);letter-spacing:-.03em;max-width:860px;margin:0 0 clamp(20px,3vw,36px);position:relative;z-index:1}
-.cta-sub{font-family:'JetBrains Mono',monospace;font-size:var(--meta);color:var(--m);letter-spacing:1px;margin-bottom:clamp(28px,4vw,48px);position:relative;z-index:1}
-.ca{display:flex;align-items:center;justify-content:flex-start;gap:14px;flex-wrap:wrap;position:relative;z-index:1}
-
-/* MEMBER */
-#member-area{display:none;padding-top:clamp(90px,10vw,130px);border-top:none;min-height:80svh}
-body.member-view #member-area{display:block}
-.member-shell{display:grid;grid-template-columns:280px minmax(0,1fr);gap:28px;align-items:start}
-.member-nav{position:sticky;top:106px;padding-right:24px}
-.member-nav-title{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--m);margin-bottom:18px}
-.member-nav-list{display:grid;gap:2px}
-.member-nav-btn{width:100%;text-align:left;border:none;background:transparent;padding:10px 0 12px;border-bottom:1px solid rgba(212,204,188,.8);font-family:'EB Garamond',serif;font-size:28px;line-height:1;color:rgba(14,14,14,.72);cursor:pointer;transition:color .2s,padding-left .2s,border-color .2s}
-.member-nav-btn:hover{color:var(--a);padding-left:8px;border-color:rgba(200,64,26,.3)}
-.member-main{display:grid;gap:16px}
-.member-section{padding:clamp(26px,3vw,38px) 0;border-top:1px solid var(--r)}
-.member-section:first-child{padding-top:0;border-top:none}
-.member-hero h1{font-size:clamp(42px,6vw,88px);letter-spacing:-.03em;margin-bottom:16px}
-.member-hero p{font-family:'JetBrains Mono',monospace;font-size:var(--meta);line-height:1.8;color:rgba(14,14,14,.62);max-width:54ch}
-.member-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
-.launch-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:28px}
-.launch-step{border:1px solid var(--r);padding:18px;background:rgba(255,255,255,.12);text-align:left;cursor:pointer;transition:border-color .2s,background .2s,transform .2s;width:100%;font:inherit;color:inherit}
-.launch-step:hover,.launch-step:focus-visible{border-color:rgba(200,64,26,.45);background:rgba(255,255,255,.24);transform:translateY(-2px);outline:none}
-.launch-step span{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:var(--a);display:block;margin-bottom:10px}
-.launch-step strong{display:block;font-family:'EB Garamond',serif;font-size:24px;font-weight:400;line-height:1.05;color:var(--ink)}
-.launch-step p{font-family:'JetBrains Mono',monospace;font-size:10px;line-height:1.65;color:rgba(14,14,14,.58);margin-top:10px}
-.launch-step em{display:block;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:var(--a);font-style:normal;margin-top:14px}
-.member-main h3{font-size:clamp(28px,3vw,42px);line-height:1.02;margin-bottom:10px}
-.member-copy{font-family:'JetBrains Mono',monospace;font-size:var(--meta);line-height:1.8;color:rgba(14,14,14,.62)}
-.member-field{margin-bottom:18px}
-.member-field:last-child{margin-bottom:0}
-.member-label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--m);display:block;margin-bottom:8px}
-.member-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px;margin-top:22px}
-.member-input,.member-textarea{width:100%;border:none;border-bottom:1px solid var(--r);background:transparent;font-family:'EB Garamond',serif;color:var(--ink);font-size:24px;padding:12px 0;outline:none}
-.member-input:focus,.member-textarea:focus{border-bottom-color:var(--a)}
-.member-input[type="date"],.member-input[type="number"]{font-family:'EB Garamond',serif;font-size:24px;color:var(--ink);line-height:1.2}
-.member-input[type="date"]::-webkit-calendar-picker-indicator{filter:sepia(1) saturate(1.4) hue-rotate(330deg);opacity:.65;cursor:pointer}
-.member-textarea{min-height:190px;resize:vertical;line-height:1.45}
-.member-unlock{max-width:360px;margin-top:24px}
-.member-platforms{display:grid;gap:0;margin-top:24px}
-.platform-category{border-top:1px solid var(--r);padding:18px 0}
-.platform-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;border:none;background:transparent;padding:0;cursor:pointer;text-align:left}
-.platform-title{font-family:'EB Garamond',serif;font-size:30px;line-height:1;color:var(--ink)}
-.platform-meta{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--m)}
-.platform-arrow{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--a);transition:transform .2s}
-.platform-category.open .platform-arrow{transform:rotate(45deg)}
-.platform-panel{display:none;padding-top:14px}
-.platform-category.open .platform-panel{display:block}
-.platform-list{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-.platform-chip{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.3px;text-transform:uppercase;padding:6px 10px;border:1px solid rgba(14,14,14,.1);color:rgba(14,14,14,.62);background:rgba(255,255,255,.2)}
-.platform-panel p{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.75;color:rgba(14,14,14,.62)}
-.member-pill{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:var(--a);border:1px solid rgba(200,64,26,.18);padding:5px 8px;white-space:nowrap}
-.member-nav-sub-btn{width:100%;text-align:left;border:none;background:transparent;padding:8px 0 8px 4px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:rgba(14,14,14,.55);cursor:pointer;transition:color .2s;border-bottom:1px solid rgba(212,204,188,.4)}
-.member-nav-sub-btn:hover,.member-nav-sub-btn.active{color:var(--a)}
-.platform-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.plat-item{border:1px solid rgba(212,204,188,.9);background:rgba(255,255,255,.1);transition:border-color .22s,background .22s,box-shadow .22s;overflow:hidden}
-.plat-item:hover{border-color:rgba(200,64,26,.3);background:rgba(255,255,255,.16)}
-.plat-item.open{grid-column:1/-1;border-color:rgba(200,64,26,.38);background:rgba(255,255,255,.18);box-shadow:0 18px 45px rgba(61,45,28,.06)}
-.plat-item-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:16px 18px;cursor:pointer;transition:all .2s}
-.plat-item-top:hover .plat-name{color:var(--a)}
-.plat-checkbox{width:9px;height:9px;border-radius:50%;border:1px solid rgba(200,64,26,.35);flex-shrink:0;transition:all .2s;background:rgba(255,255,255,.4)}
-.plat-item.configured .plat-checkbox{background:var(--a);border-color:var(--a)}
-.plat-item.open:not(.configured) .plat-checkbox{border-color:var(--a);box-shadow:0 0 0 4px rgba(200,64,26,.08)}
-.plat-name{font-family:'EB Garamond',serif;font-size:23px;line-height:1.05;transition:color .2s}
-.plat-arrow{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--m);transition:transform .25s;flex-shrink:0;letter-spacing:1px}
-.plat-item.open .plat-arrow{transform:rotate(45deg);color:var(--a)}
-.plat-saved-tag{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:1.4px;text-transform:uppercase;color:var(--a);white-space:nowrap;border:1px solid rgba(200,64,26,.18);padding:5px 7px;background:rgba(200,64,26,.04)}
-.plat-form{display:none;padding:18px 20px 22px;background:rgba(255,255,255,.08);grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;border-top:1px solid rgba(212,204,188,.65)}
-.plat-item.open .plat-form{display:grid}
-.plat-field label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:var(--m);display:block;margin-bottom:7px}
-.plat-field input,.plat-field select{width:100%;border:none;border-bottom:1px solid var(--r);background:transparent;font-family:'EB Garamond',serif;font-size:19px;color:var(--ink);padding:8px 0;outline:none}
-.plat-field select{appearance:none;cursor:pointer}
-.plat-field input:focus,.plat-field select:focus{border-bottom-color:var(--a)}
-.plat-field.full{grid-column:1/-1}
-.plat-action-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:8px}
-.plat-action-option{border:1px solid rgba(212,204,188,.9);background:rgba(255,255,255,.14);padding:12px 14px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:rgba(14,14,14,.64);cursor:pointer;transition:border-color .2s,background .2s,color .2s}
-.plat-action-option:hover{border-color:rgba(200,64,26,.34);background:rgba(255,255,255,.22);color:var(--ink)}
-.plat-action-option.active{border-color:rgba(200,64,26,.65);background:rgba(200,64,26,.06);color:var(--a)}
-.plat-action-option.active::before{content:'✓';margin-right:8px;color:var(--a)}
-.plat-save-row{grid-column:1/-1;display:flex;gap:10px;padding-top:12px;border-top:1px solid var(--r);align-items:center;margin-top:4px}
-.health-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--r)}
-.health-item:last-child{border-bottom:none}
-.health-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-.health-dot.done{background:var(--ok)}
-.health-dot.todo{background:var(--r);border:1px solid rgba(14,14,14,.2)}
-.health-item-label{font-family:'JetBrains Mono',monospace;font-size:11px;flex:1;color:rgba(14,14,14,.7)}
-.health-item-action{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:var(--a);background:none;border:none;cursor:pointer;padding:0;flex-shrink:0}
-.health-item-action:hover{opacity:.7}
-.checkin-opt{width:100%;text-align:left;border:1px solid var(--r);padding:13px 16px;background:rgba(255,255,255,.1);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:rgba(14,14,14,.6);cursor:pointer;transition:all .2s;display:block}
-.checkin-opt:hover{border-color:var(--a);color:var(--ink)}
-.checkin-opt.active{border-color:var(--a);background:rgba(200,64,26,.05);color:var(--a)}
-.verif-step{border:1px solid var(--r);padding:20px 22px;background:rgba(255,255,255,.1);margin-bottom:2px}
-.verif-step-top{display:flex;align-items:flex-start;gap:18px}
-.verif-num{font-family:'EB Garamond',serif;font-style:italic;font-size:32px;color:var(--a);opacity:.3;line-height:1;flex-shrink:0;width:32px}
-.verif-title{font-family:'EB Garamond',serif;font-size:20px;margin-bottom:5px;line-height:1.2}
-.verif-desc{font-family:'JetBrains Mono',monospace;font-size:11px;color:rgba(14,14,14,.55);line-height:1.7}
-.verif-badge{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;padding:5px 9px;border:1px solid;flex-shrink:0;margin-left:auto;align-self:flex-start}
-.verif-badge.pending{color:var(--m);border-color:var(--r)}
-.verif-badge.done{color:var(--ok);border-color:rgba(45,106,79,.3)}
-.tc-card{border:1px solid var(--r);padding:18px 20px;background:rgba(255,255,255,.1);display:flex;align-items:center;gap:18px;margin-bottom:2px}
-.tc-dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex-shrink:0}
-.tc-info{flex:1}
-.tc-name{font-family:'EB Garamond',serif;font-size:22px;line-height:1}
-.tc-meta{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--m);margin-top:4px;letter-spacing:.5px}
-.tc-remove{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:var(--m);background:none;border:none;cursor:pointer;padding:0}
-.tc-remove:hover{color:var(--a)}
-select.member-input{appearance:none;cursor:pointer}
-.tc-wrap{display:block}
-.tc-actions{display:flex;align-items:center;gap:14px;flex-shrink:0}
-.tc-mini{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:var(--a);background:transparent;border:1px solid rgba(200,64,26,.24);padding:7px 10px;cursor:pointer;transition:all .2s;white-space:nowrap}
-.tc-mini:hover{border-color:rgba(200,64,26,.45);background:rgba(200,64,26,.04)}
-.tc-panel{border:1px solid var(--r);border-top:none;padding:18px 20px;background:rgba(255,255,255,.06);display:none}
-.tc-panel.open{display:block}
-.tc-panel-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin-top:10px}
-.tc-panel-grid .member-field{margin:0}
-.tc-panel-grid textarea.member-textarea{min-height:120px;font-size:19px}
-.tc-panel-grid input.member-input{font-size:19px}
-.tc-panel-actions{display:flex;gap:10px;align-items:center;margin-top:14px;border-top:1px solid var(--r);padding-top:14px}
-.tc-panel-note{font-family:'JetBrains Mono',monospace;font-size:10px;color:rgba(14,14,14,.55);line-height:1.7;margin-left:auto}
-
-/* FOOTER */
-footer{background:var(--ink);color:rgba(245,240,232,.4);padding:clamp(32px,4vw,52px) 0 0}
-.fi{max-width:var(--max);margin:0 auto;padding:0 var(--gap);display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:clamp(18px,3vw,32px);align-items:start}
-.fb .logo-f{font-family:'EB Garamond',serif;font-style:italic;font-size:30px;color:var(--a);display:block;margin-bottom:12px}
-.fb p{font-family:'JetBrains Mono',monospace;font-size:var(--micro);line-height:1.8;letter-spacing:.5px}
-.fc h4{font-family:'JetBrains Mono',monospace;font-size:var(--micro);letter-spacing:2.5px;text-transform:uppercase;color:rgba(245,240,232,.2);margin-bottom:16px}
-.fc a{display:block;font-family:'JetBrains Mono',monospace;font-size:var(--meta);color:rgba(245,240,232,.45);text-decoration:none;margin-bottom:10px;transition:color .2s;letter-spacing:.5px}
-.fc a:hover{color:rgba(245,240,232,.8)}
-.fbot{max-width:var(--max);margin:clamp(20px,3vw,28px) auto 0;padding:clamp(14px,2vw,22px) var(--gap);border-top:1px solid rgba(245,240,232,.08);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-.fbot p{font-family:'JetBrains Mono',monospace;font-size:var(--micro);letter-spacing:1px}
-.flt{font-family:'JetBrains Mono',monospace;font-size:var(--micro);letter-spacing:1.5px;text-transform:uppercase;background:transparent;border:1px solid rgba(245,240,232,.15);color:rgba(245,240,232,.4);padding:6px 12px;cursor:pointer;transition:all .2s}
-.flt:hover{border-color:rgba(245,240,232,.4);color:rgba(245,240,232,.8)}
-
-/* MODAL */
-.ov{position:fixed;inset:0;background:rgba(14,14,14,.72);z-index:200;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
-.ov.o{display:flex}
-.mb{background:var(--p);max-width:460px;width:100%;padding:clamp(28px,4vw,52px);position:relative;max-height:90svh;overflow-y:auto}
-#pm .mb{max-width:900px}
-.mc-btn{position:absolute;top:18px;right:18px;background:none;border:none;cursor:pointer;font-size:16px;color:var(--m);font-family:'JetBrains Mono',monospace}
-.mb h3{font-family:'EB Garamond',serif;font-size:clamp(22px,3vw,32px);font-weight:400;margin-bottom:6px}
-.mb h3 em{color:var(--a)}
-.msub{font-family:'JetBrains Mono',monospace;font-size:var(--micro);color:var(--m);margin-bottom:28px;line-height:1.7}
-.fg{margin-bottom:18px}
-.fg-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.fl{font-family:'JetBrains Mono',monospace;font-size:var(--micro);letter-spacing:2px;text-transform:uppercase;color:var(--m);display:block;margin-bottom:7px}
-.fi2{width:100%;border:none;border-bottom:1px solid var(--r);background:transparent;font-family:'EB Garamond',serif;font-size:20px;color:var(--ink);padding:11px 0;outline:none;transition:border-color .2s}
-.fi2:focus{border-bottom-color:var(--a)}
-select.fi2{appearance:none;cursor:pointer}
-.fnote{font-family:'JetBrains Mono',monospace;font-size:var(--micro);color:var(--m);margin-bottom:24px;line-height:1.7}
-.faux-link{display:inline-block;margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:var(--micro);letter-spacing:1px;color:var(--a);background:none;border:none;padding:0;cursor:pointer;text-decoration:none}
-.faux-link:hover{opacity:.75}
-.hidden{display:none!important}
-.ferr{display:none;margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:var(--micro);line-height:1.6;color:var(--a)}
-.ferr.show{display:block}
-.fsuc{display:none;text-align:center;padding:16px 0}
-.fsuc .ck{font-size:44px;display:block;margin-bottom:14px}
-.fsuc h4{font-family:'EB Garamond',serif;font-size:24px;color:var(--ok);margin-bottom:8px}
-.fsuc p{font-family:'JetBrains Mono',monospace;font-size:var(--micro);color:var(--m);line-height:1.7}
-
-/* ONBOARDING */
-.onb{position:fixed;inset:0;z-index:250;display:none;background:rgba(14,14,14,.74);backdrop-filter:blur(8px);padding:20px}
-.onb.o{display:block}
-.onb-shell{max-width:1080px;height:100%;margin:0 auto;background:var(--p);border:1px solid rgba(14,14,14,.1);display:grid;grid-template-columns:minmax(320px,.85fr) minmax(0,1.15fr);overflow:hidden}
-.onb-side{padding:30px;border-right:1px solid var(--r);display:flex;flex-direction:column;justify-content:space-between}
-.onb-k{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--m);display:block;margin-bottom:12px}
-.onb-h{font-size:clamp(38px,4.2vw,62px);line-height:.95;max-width:9ch;margin-bottom:16px}
-.onb-sub{font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.8;color:rgba(14,14,14,.62);max-width:34ch}
-.onb-note{font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.8;color:rgba(14,14,14,.56)}
-.onb-main{padding:30px;overflow:auto}
-.onb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.onb-card{border:1px solid var(--r);padding:18px;background:rgba(255,255,255,.16);cursor:pointer;transition:all .2s}
-.onb-card:hover{border-color:rgba(200,64,26,.38);background:rgba(200,64,26,.03)}
-.onb-card.active{border-color:var(--a);background:rgba(200,64,26,.05)}
-.onb-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
-.onb-card h4{font-size:28px;line-height:1.02;font-weight:400}
-.onb-card p{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;color:rgba(14,14,14,.62)}
-.onb-pill{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:var(--a);border:1px solid rgba(200,64,26,.2);padding:5px 7px}
-.onb-panel{display:none;margin-top:14px;padding-top:14px;border-top:1px solid rgba(14,14,14,.08)}
-.onb-card.active .onb-panel{display:block}
-.onb-panel label{display:block;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:var(--m);margin-bottom:7px}
-.onb-panel select,.onb-panel input{width:100%;border:none;border-bottom:1px solid rgba(14,14,14,.14);background:transparent;font-family:'EB Garamond',serif;font-size:22px;color:var(--ink);padding:10px 0;outline:none}
-.onb-panel select{appearance:none;cursor:pointer}
-.onb-panel input+label,.onb-panel select+label{margin-top:12px}
-.onb-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px;padding-top:18px;border-top:1px solid var(--r)}
-.onb-summary{font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.8;color:rgba(14,14,14,.58)}
-.onb-go{min-width:220px;justify-content:center}
-
-/* DASHBOARD */
-.db{position:fixed;inset:0;z-index:260;display:none;background:rgba(14,14,14,.78);backdrop-filter:blur(10px);padding:20px}
-.db.o{display:block}
-.db-shell{max-width:1180px;height:100%;margin:0 auto;background:var(--p);border:1px solid rgba(14,14,14,.1);display:grid;grid-template-rows:auto 1fr;overflow:hidden}
-.db-top{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 28px;border-bottom:1px solid var(--r)}
-.db-brand{display:flex;flex-direction:column;gap:6px}
-.db-brand strong{font-family:'EB Garamond',serif;font-size:34px;font-style:italic;font-weight:400;color:var(--a);line-height:1}
-.db-brand span{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--m)}
-.db-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.db-user{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--m)}
-.db-btn{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;border:1px solid var(--r);padding:11px 14px;background:transparent;color:var(--m);cursor:pointer}
-.db-btn:hover{border-color:var(--ink);color:var(--ink)}
-.db-main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.75fr);gap:0;min-height:0}
-.db-pane{padding:28px;border-right:1px solid var(--r);overflow:auto}
-.db-pane:last-child{border-right:none}
-.db-k{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--m);display:block;margin-bottom:12px}
-.db-h{font-size:clamp(36px,4vw,58px);line-height:.96;max-width:8ch;margin-bottom:18px}
-.db-sub{font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.8;color:rgba(14,14,14,.62);max-width:48ch;margin-bottom:24px}
-.db-list{display:grid;gap:10px}
-.db-card{border:1px solid var(--r);padding:18px;background:rgba(255,255,255,.16)}
-.db-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:10px}
-.db-card h4{font-size:29px;line-height:1.02;font-weight:400}
-.db-card p{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;color:rgba(14,14,14,.62)}
-.db-tag{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:var(--a);border:1px solid rgba(200,64,26,.18);padding:5px 8px;white-space:nowrap}
-.db-side-grid{display:grid;gap:12px}
-.db-mini{border:1px solid var(--r);padding:18px;background:rgba(255,255,255,.16)}
-.db-mini strong{display:block;font-size:28px;font-weight:400;line-height:1.02;margin-bottom:10px}
-.db-mini p{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;color:rgba(14,14,14,.62)}
-.db-note{font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.8;color:rgba(14,14,14,.58)}
-.db-empty{border:1px dashed var(--r);padding:22px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.8;color:rgba(14,14,14,.56)}
-
-/* APP PAGE */
-.app-shell{min-height:100svh;display:grid;grid-template-rows:auto 1fr}
-.app-top{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px var(--gap);border-bottom:1px solid var(--r)}
-.app-brand{display:flex;flex-direction:column;gap:6px}
-.app-brand strong{font-family:'EB Garamond',serif;font-size:36px;font-style:italic;font-weight:400;color:var(--a);line-height:1}
-.app-brand span{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--m)}
-.app-body{padding:26px var(--gap) 34px}
-.app-auth{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(280px,.9fr) minmax(0,1.1fr);border:1px solid var(--r);background:rgba(255,255,255,.12)}
-.app-auth-side{padding:28px;border-right:1px solid var(--r);display:flex;flex-direction:column;justify-content:space-between}
-.app-auth-side h2{font-size:clamp(40px,5vw,72px);line-height:.95;margin-bottom:16px;max-width:8ch}
-.app-auth-side p{font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.8;color:rgba(14,14,14,.6);max-width:34ch}
-.app-auth-panels{padding:28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.app-auth-card{border:1px solid var(--r);padding:22px;background:rgba(255,255,255,.14)}
-.app-auth-card h3{font-size:34px;line-height:1;margin-bottom:8px}
-.app-auth-card p{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.8;color:rgba(14,14,14,.6);margin-bottom:18px}
-.app-step{display:none;max-width:1180px;margin:0 auto}
-.app-step.active{display:block}
-.app-onb{display:grid;grid-template-columns:minmax(320px,.85fr) minmax(0,1.15fr);border:1px solid var(--r);background:rgba(255,255,255,.12)}
-.app-onb-side{padding:28px;border-right:1px solid var(--r);display:flex;flex-direction:column;justify-content:space-between}
-.app-onb-side h2{font-size:clamp(42px,4.8vw,68px);line-height:.95;max-width:9ch;margin-bottom:18px}
-.app-onb-side p{font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.8;color:rgba(14,14,14,.6);max-width:34ch}
-.app-onb-main{padding:28px}
-.app-onb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.app-onb-card{border:1px solid var(--r);padding:18px;background:rgba(255,255,255,.16);cursor:pointer;transition:all .2s}
-.app-onb-card:hover{border-color:rgba(200,64,26,.38);background:rgba(200,64,26,.03)}
-.app-onb-card.active{border-color:var(--a);background:rgba(200,64,26,.05)}
-.app-onb-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
-.app-onb-card h4{font-size:28px;line-height:1.02;font-weight:400}
-.app-onb-card p{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;color:rgba(14,14,14,.62)}
-.app-onb-pill{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:var(--a);border:1px solid rgba(200,64,26,.2);padding:5px 7px}
-.app-onb-panel{display:none;margin-top:14px;padding-top:14px;border-top:1px solid rgba(14,14,14,.08)}
-.app-onb-card.active .app-onb-panel{display:block}
-.app-onb-panel label{display:block;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:var(--m);margin-bottom:7px}
-.app-onb-panel select,.app-onb-panel input{width:100%;border:none;border-bottom:1px solid rgba(14,14,14,.14);background:transparent;font-family:'EB Garamond',serif;font-size:22px;color:var(--ink);padding:10px 0;outline:none}
-.app-onb-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px;padding-top:18px;border-top:1px solid var(--r)}
-.app-onb-summary{font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.8;color:rgba(14,14,14,.58)}
-.app-dashboard{border:1px solid var(--r);background:rgba(255,255,255,.12)}
-
-/* ANIMATIONS */
-.fu{opacity:0;transform:translateY(24px);transition:opacity .7s cubic-bezier(.4,0,.2,1),transform .7s cubic-bezier(.4,0,.2,1)}
-.fu.v{opacity:1;transform:translateY(0)}
-[data-d="1"]{transition-delay:.1s}[data-d="2"]{transition-delay:.2s}[data-d="3"]{transition-delay:.3s}[data-d="4"]{transition-delay:.4s}[data-d="5"]{transition-delay:.5s}
-
-/* RESPONSIVE */
-@media(max-width:1180px){
-  .scenario-flow{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .scenario-card{border-bottom:1px solid var(--r)}
-  .scenario-card:nth-child(3n){border-right:none}
-  .scenario-card:nth-last-child(-n+3){border-bottom:none}
-}
-@media(max-width:960px){
-  #problem .grid2,.sec-grid,.faq-grid{grid-template-columns:1fr}
-  .feat-grid{grid-template-columns:1fr}
-  .pr-grid{grid-template-columns:1fr;max-width:460px}
-  .steps{grid-template-columns:1fr 1fr}
-  .how-head{grid-template-columns:1fr}
-  .scenario-flow{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .scenario-card{border-right:none;border-bottom:1px solid var(--r)}
-  .scenario-card:nth-last-child(-n+2){border-bottom:none}
-  .fi{grid-template-columns:1fr 1fr}
-  .member-shell,.member-grid,.launch-steps{grid-template-columns:1fr}
-  .platform-picker{grid-template-columns:1fr}
-  .plat-item.open{grid-column:auto}
-  .plat-form{grid-template-columns:1fr}
-  .tc-panel-grid{grid-template-columns:1fr}
-  .member-nav{position:static;border-right:none;padding-right:0;padding-bottom:10px;border-bottom:1px solid var(--r)}
-  .faq-lh{position:static}
-  .db-main{grid-template-columns:1fr}
-  .onb-shell{grid-template-columns:1fr}
-  .onb-side{border-right:none;border-bottom:1px solid var(--r);gap:18px}
-  .app-auth{grid-template-columns:1fr}
-  .app-auth-side{border-right:none;border-bottom:1px solid var(--r);gap:18px}
-  .app-onb{grid-template-columns:1fr}
-  .app-onb-side{border-right:none;border-bottom:1px solid var(--r);gap:18px}
-  .db-pane{border-right:none;border-bottom:1px solid var(--r)}
-  .db-pane:last-child{border-bottom:none}
-}
-@media(max-width:640px){
-  .ni{grid-template-columns:minmax(0,1fr) auto}
-  .nl,.na{display:none}.hb{display:flex;justify-self:end}
-  .steps{grid-template-columns:1fr}
-  .scenario-head{display:block}
-  .scenario-badge{display:inline-block;margin-top:14px}
-  .scenario-flow{grid-template-columns:1fr}
-  .scenario-card{min-height:auto;border-right:none;border-bottom:1px solid var(--r)}
-  .scenario-card:nth-last-child(-n+2){border-bottom:1px solid var(--r)}
-  .scenario-card:last-child{border-bottom:none}
-  .fi{grid-template-columns:1fr}
-  #hero{min-height:auto;padding-top:104px}
-  h1.bh{font-size:clamp(42px,16vw,72px)}
-  .mm a{font-size:28px}
-  .mm button{font-size:28px}
-  .logo{font-size:36px}
-  .st{min-height:auto}
-  .app-auth-panels{grid-template-columns:1fr}
-  .app-onb-grid{grid-template-columns:1fr}
-  .tc-card{align-items:flex-start;flex-wrap:wrap}
-  .tc-actions,.fm-actions{width:100%;justify-content:flex-start}
-  #pm .mb div[style*="grid-template-columns:1fr 1fr 1fr"]{grid-template-columns:1fr!important}
-  .app-onb-actions{flex-direction:column;align-items:stretch}
-  .onb{padding:0}
-  .onb-shell{height:100%;max-width:none}
-  .onb-grid{grid-template-columns:1fr}
-  .onb-actions{flex-direction:column;align-items:stretch}
-  .db{padding:0}
-  .db-shell{height:100%;max-width:none}
-  .db-top{padding:18px}
-}
-@media(prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  *,*::before,*::after{animation:none!important;transition:none!important}
-  .fu{opacity:1;transform:none}
-}
-</style>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'; script-src 'sha256-9Lhrj/K8dRYzUFbFDntcfgZK0y68lpk9XEXXOxbS7q0='">
-<style>.fu{opacity:1!important;transform:none!important;}#sample{scroll-margin-top:94px}#faq details{margin-top:18px}summary{cursor:pointer}footer{padding:24px 0}@media(max-width:760px){#nav .na{display:flex!important}}</style>
-
-<style>
-.skip-link{position:absolute;left:12px;top:12px;z-index:1000;transform:translateY(calc(-100% - 20px));padding:12px 16px;background:#0e0e0e;color:#fff}
-.skip-link:focus{transform:none;outline:3px solid #c8401a;outline-offset:3px}
-#main-content:focus{outline:0}
-</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Afterstate | What happens to your accounts when you die</title>
+<meta name="description" content="Instagram, Google, Apple, Netflix, PayPal: each handles a death differently. Afterstate records what you want for each account and gives your family the exact steps.">
+<link rel="canonical" href="https://afterstate.xyz/">
+<meta property="og:title" content="Afterstate | Every account has its own rules">
+<meta property="og:description" content="Record what you want for each account. Your family gets the documents, a ready letter and each platform's own form.">
+<meta property="og:url" content="https://afterstate.xyz/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Afterstate">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css">
 </head>
-<body class="g">
-<a class="skip-link" href="#main-content">Skip to main content</a>
+<body>
 
-<!-- NAV -->
-<nav id="nav">
-  <div class="ni">
-    <a href="#hero" class="logo"><span class="brand-word">Afterstate</span></a>
-    <div class="nl">
-      <a href="#problem">Problem</a>
-      <a href="#how">How It Works</a>
-      <a href="#features">Features</a>
-      <a href="#security">Security</a>
-      
-      <a href="#faq">FAQ</a>
-    </div>
-    <div class="na">
-      <div class="nav-auth">
-        
-        <a href="#sample" class="cta">See example</a>
-      </div>
-      
-    </div>
-    
-  </div>
+<header class="nav">
+<div class="wrap ni">
+<a href="/" class="logo">Afterstate</a>
+<nav class="nl" aria-label="Main">
+<a href="#accounts">What happens</a><a href="#how">How it works</a><a href="#security">Security</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="/app/" data-signin>Sign in</a>
 </nav>
-
-<main id="main-content" tabindex="-1">
-<!-- HERO -->
-<section id="hero">
-  <div class="wrap hi">
-    <p class="lbl fu">Digital Estate Planning</p>
-    <h1 class="bh fu" data-d="1">Choose the platforms.<br><em>Set the outcome.</em></h1>
-    <p class="hs fu" data-d="2">Make it easier for someone you trust to know what should happen to your email, photos, subscriptions, and social accounts.</p>
-    
-    <div class="ha fu" data-d="3">
-      <a href="#sample" class="bp">See an example →</a>
-      <a href="#how" class="bo">How It Works</a>
-    </div>
-  </div>
-</section>
-
-<!-- PROBLEM -->
-<section id="problem">
-  <div class="wrap">
-    <div class="grid2">
-      <div>
-        <p class="lbl fu">Problem</p>
-        <h2 class="h2l fu" data-d="1">Digital accounts<br><em>still need decisions.</em></h2>
-        <p style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--ink);opacity:.55;line-height:1.8;margin-top:22px" class="fu" data-d="2">Families often know what exists, but not what to do next. Each service has its own process, documents, and contact route.</p>
-      </div>
-      <div>
-        <div class="pi fu"><div class="pn">1</div><div class="pt"><p>Every platform works differently</p><p>Google, Shopify, Meta, banks, exchanges, and cloud tools each expect different requests.</p></div></div>
-        <div class="pi fu" data-d="1"><div class="pn">2</div><div class="pt"><p>Subscriptions keep charging</p><p>Paid services can keep billing until someone submits the proper closure request.</p></div></div>
-        <div class="pi fu" data-d="2"><div class="pn">3</div><div class="pt"><p>Access requests stall</p><p>Families often need a death certificate, platform-specific details, and the right wording to move forward.</p></div></div>
-        <div class="pi fu" data-d="3"><div class="pn">4</div><div class="pt"><p>No one knows the intended outcome</p><p>Should an account be closed, transferred, memorialized, or left active? That choice is rarely documented.</p></div></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- HOW -->
-<section id="how">
-  <div class="wrap">
-    <div class="how-head">
-      <div class="how-intro">
-        <p class="lbl fu">How It Works</p>
-        <h2 class="h2l fu" data-d="1">List the accounts that matter.<br><em>Write down your wishes.</em></h2>
-      </div>
-    </div>
-    <div class="steps">
-      <div class="st fu">
-        <div class="st-top"><span class="st-k">Step 1</span><div class="st-arr">→</div></div>
-        <div class="st-n">1</div>
-        <h3>Pick sample accounts</h3>
-        <p>Start with an example inbox, photo library, social profile, or subscription.</p>
-      </div>
-      <div class="st fu" data-d="1">
-        <div class="st-top"><span class="st-k">Step 2</span><div class="st-arr">→</div></div>
-        <div class="st-n">2</div>
-        <h3>Choose the outcome</h3>
-        <p>Choose a preferred next step for each sample account. It records a wish, not a request to a provider.</p>
-      </div>
-      <div class="st fu" data-d="2">
-        <div class="st-top"><span class="st-k">Step 3</span><div class="st-arr">→</div></div>
-        <div class="st-n">3</div>
-        <h3>Consider who should know</h3>
-        <p>Think about who should know where to find your wishes. There is no contact form in this preview.</p>
-      </div>
-      <div class="st fu" data-d="3">
-        <div class="st-top"><span class="st-k">Step 4</span><div class="st-arr">→</div></div>
-        <div class="st-n">4</div>
-        <h3>See the example plan</h3>
-        <p>See how the decisions fit together in a fictional plan. Nothing is submitted.</p>
-      </div>
-    </div>
-    <div class="scenario fu" id="sample" data-d="2">
-      <div class="scenario-head">
-        <div>
-          <h3>Example: what should happen to a social profile?</h3>
-          <p>This fictional example illustrates a decision someone might document. It does not change an account.</p>
-        </div>
-        <span class="scenario-badge">Sample scenario</span>
-      </div>
-      <div class="scenario-flow">
-        <div class="scenario-card">
-          <span class="scenario-num">01 / Account</span>
-          <strong>Pick a sample profile</strong>
-          <p>The example uses a fictional social profile, not a real account.</p>
-          <span class="scenario-chip">Example Social</span>
-        </div>
-        <div class="scenario-card">
-          <span class="scenario-num">02 / Rule</span>
-          <strong>Record a preference</strong>
-          <p>Record what you’d want someone to look into. The provider decides which options are available.</p>
-          <span class="scenario-chip">Example choice</span>
-        </div>
-        <div class="scenario-card">
-          <span class="scenario-num">03 / Network</span>
-          <strong>Think of a trusted person</strong>
-          <p>Think about who should know where to find your wishes. You do not enter their name or contact details.</p>
-          <span class="scenario-chip">Trusted contact</span>
-        </div>
-        <div class="scenario-card">
-          <span class="scenario-num">04 / Review</span>
-          <strong>Review what you chose</strong>
-          <p>Check whether the example states the preference clearly.</p>
-          <span class="scenario-chip">Sample review</span>
-        </div>
-        <div class="scenario-card">
-          <span class="scenario-num">05 / Limits</span>
-          <strong>Understand what the plan can do</strong>
-          <p>The preview does not accept documents, verify identity or events, or give anyone authority.</p>
-          <span class="scenario-chip">No verification</span>
-        </div>
-        <div class="scenario-card">
-          <span class="scenario-num">06 / Plan</span>
-          <strong>Review the example plan</strong>
-          <p>The example shows written preferences, not a request that has been sent.</p>
-          <span class="scenario-chip">Example plan</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- FEATURES -->
-<section id="features">
-  <div class="wrap">
-    <p class="lbl fu">Features</p>
-    <h2 class="h2l fu" data-d="1">A cleaner model,<br><em>with less risk.</em></h2>
-    <div class="feat-grid">
-      <div class="ft fu"><div class="ft-media"><img src="data:image/webp;base64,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" alt="Illustration of sample accounts" loading="lazy"/></div><h3>Account Inventory</h3><p>List example services without connecting to them.</p></div>
-      <div class="ft fu" data-d="1"><div class="ft-media"><img src="data:image/webp;base64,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" alt="Illustration of written wishes" loading="lazy"/></div><h3>Preferred next steps</h3><p>Choose from preset next steps for each fictional account.</p></div>
-      <div class="ft fu" data-d="2"><div class="ft-media"><img src="data:image/webp;base64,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" alt="Inheritance map illustration" loading="lazy"/></div><h3>Limits of the checklist</h3><p>See what a planning checklist covers and what an authorized person must check separately.</p></div>
-      <div class="ft fu" data-d="3"><div class="ft-media"><img src="data:image/webp;base64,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" alt="Checklist review illustration" loading="lazy"/></div><h3>A plan you can explain</h3><p>See how account preferences could be documented in one place.</p></div>
-    </div>
-  </div>
-</section>
-
-<!-- SECURITY -->
-<section id="security">
-  <div class="wrap">
-    <div class="sec-grid">
-      <div class="fu">
-        <p class="lbl" style="color:rgba(245,240,232,.2)">Security</p>
-        <h2 class="sec-h2">Use example information.<br><em>Keep real details out.</em></h2>
-        <p class="sec-sub">This public preview shows fictional information only. It has no accounts, submissions, or fields for personal details or documents.</p>
-      </div>
-      <div class="fu" data-d="2">
-        <div class="si"><div class="si-dot"></div><div><p>No external account connection</p><p>No sign-in or external account connection is available in this preview.</p></div></div>
-        <div class="si"><div class="si-dot"></div><div><p>No verification</p><p>The preview does not verify an event, share information, or take action on any account.</p></div></div>
-        <div class="si"><div class="si-dot"></div><div><p>Platform procedures vary</p><p>Each service can require a different route, form, or support contact. Each provider decides what it can do.</p></div></div>
-        <div class="si"><div class="si-dot"></div><div><p>Fictional example</p><p>This public page illustrates the process. It does not send or track requests.</p></div></div>
-        <div class="si"><div class="si-dot"></div><div><p>Manual next steps</p><p>An authorized person would need to follow the provider’s official process separately.</p></div></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- PRICING -->
-
-
-<!-- FAQ -->
-<section id="faq">
-  <div class="wrap">
-    <div class="faq-grid">
-      <div>
-        <p class="lbl">FAQ</p>
-        <h2 class="faq-lh fu">Questions<br><em>you may have.</em></h2>
-      </div>
-      <div id="faq-list">
-<details><summary>Does this preview contact providers or change accounts?</summary><p>No. It does not notify anyone, verify an event, prepare or submit a request letter, or change an account.</p></details>
-<details><summary>Should I use real details?</summary><p>No. The preview shows a fictional scenario and has no fields for names, passwords, account details, or documents.</p></details>
-<details><summary>Is there a charge?</summary><p>No. There is no checkout, waitlist, or payment here.</p></details>
+<a href="#top" class="bp bs">Join the waitlist</a>
 </div>
-    </div>
-  </div>
+</header>
+
+<main>
+<section id="top" class="hero">
+<div class="wrap">
+<p class="lbl">Digital estate planning</p>
+<h1 class="bh">Every account has its own rules.<br><em>Your family will know them.</em></h1>
+<p class="hs">Instagram, Google, Netflix, PayPal: each handles a death differently. Afterstate records what you want for each account, checks what the platform really allows, and gives your family the exact steps.</p>
+<form class="form" data-waitlist="hero" novalidate>
+<label for="email-hero" class="sr">Email address</label>
+<input id="email-hero" name="email" type="email" autocomplete="email" placeholder="you@email.com" required>
+<button type="submit" class="bp">Join the waitlist →</button>
+<label class="check"><input type="checkbox" name="consent" required><span>Email me when my invite is ready. I have read the <a href="/privacy">privacy notice</a> and the <a href="/kvkk">KVKK notice</a>.</span></label>
+<p class="msg" role="status" aria-live="polite"></p>
+</form>
+<p class="note">No passwords, ever. The invite only pilot opens in 2027. No payment now.</p>
+</div>
 </section>
 
-<!-- CTA FINAL -->
-<section id="cta">
-  <div class="wrap">
-    <p class="lbl fu">Start</p>
-    <h2 class="cta-h fu" data-d="1">Make the plan.<br><em>Leave less to chance.</em></h2>
-    <p class="cta-sub fu" data-d="2">Explore a fictional example of what a digital legacy plan could look like. No sign-up or payment.</p>
-    <div class="ca fu" data-d="3">
-      <a href="#sample" class="bp">See an example →</a>
-      <a href="#how" class="bo">Learn More</a>
-    </div>
-  </div>
+<section class="sec">
+<div class="wrap grid2">
+<div>
+<p class="lbl">Problem</p>
+<h2 class="h2l">Digital accounts<br><em>still need decisions.</em></h2>
+<p class="small" style="margin-top:22px">Families often know what exists, but not what to do next. Each service has its own process, documents and contact route.</p>
+</div>
+<div>
+<div class="pi"><div class="pn">1</div><div><p class="pt1">Nobody gets your password</p><p class="small" style="margin:0">Platforms never hand over logins, not even to family. They have their own forms instead.</p></div></div>
+<div class="pi"><div class="pn">2</div><div><p class="pt1">Subscriptions keep charging</p><p class="small" style="margin:0">Paid services keep billing until someone with the right details cancels them.</p></div></div>
+<div class="pi"><div class="pn">3</div><div><p class="pt1">Some choices only work if you act now</p><p class="small" style="margin:0">Apple Legacy Contact, Google Inactive Account Manager and Facebook legacy contacts must be set up while you can.</p></div></div>
+<div class="pi"><div class="pn">4</div><div><p class="pt1">No one knows what you wanted</p><p class="small" style="margin:0">Close, memorialize, save the photos or leave it? That choice is rarely written down.</p></div></div>
+</div>
+</div>
 </section>
 
+<section id="accounts" class="sec">
+<div class="wrap">
+<p class="lbl">What actually happens</p>
+<h2 class="h2l">Pick a platform.<br><em>See what your family gets.</em></h2>
+<div class="tabs" role="group" aria-label="Platforms" id="platform-tabs"></div>
+<div class="panel" id="platform-panel" aria-live="polite"></div>
+<p class="small" style="margin-top:18px">More platforms are added during the pilot. Every one is checked against the platform's own help pages.</p>
+</div>
+</section>
+
+<section id="how" class="sec">
+<div class="wrap">
+<p class="lbl">How it works</p>
+<h2 class="h2l">Make the decisions once.<br><em>Leave less to figure out.</em></h2>
+<div class="steps">
+<div class="st"><span class="st-k">Step 1 →</span><h3>List your accounts</h3><p class="small" style="margin:0">Tick the platforms you use. We only offer choices the platform really supports.</p><div class="st-n">1</div></div>
+<div class="st"><span class="st-k">Step 2 →</span><h3>Choose the outcome</h3><p class="small" style="margin:0">Memorialize, close, save the photos first. One clear wish per account.</p><div class="st-n">2</div></div>
+<div class="st"><span class="st-k">Step 3 →</span><h3>Add a trusted contact</h3><p class="small" style="margin:0">Nothing opens until two separate reviewers verify the death and the contact's authority.</p><div class="st-n">3</div></div>
+<div class="st"><span class="st-k">Step 4</span><h3>Your family gets the plan</h3><p class="small" style="margin:0">Per account: your wish, the documents to gather, a ready request letter and the platform's own form.</p><div class="st-n">4</div></div>
+</div>
+</div>
+</section>
+
+<section class="sec">
+<div class="wrap">
+<p class="lbl">What you get</p>
+<h2 class="h2l">One plan,<br><em>account by account.</em></h2>
+<div class="fg">
+<div class="ft"><div class="fm"><img src="/assets/img/accounts.webp" alt="Illustration of accounts in one plan" width="360" height="360" loading="lazy"></div><h3>Account inventory</h3><p class="small" style="margin:0">Every account that matters, in one list, without connecting to any of them.</p></div>
+<div class="ft"><div class="fm"><img src="/assets/img/wishes.webp" alt="Illustration of a sealed letter and a message" width="360" height="360" loading="lazy"></div><h3>Your wishes and final message</h3><p class="small" style="margin:0">One clear instruction per account, plus a note for the people you love.</p></div>
+<div class="ft"><div class="fm"><img src="/assets/img/map.webp" alt="Illustration of accounts mapped to folders" width="360" height="360" loading="lazy"></div><h3>Platform rules, mapped</h3><p class="small" style="margin:0">What each platform allows, what it needs and where its form is.</p></div>
+<div class="ft"><div class="fm"><img src="/assets/img/checkin.webp" alt="Illustration of a calendar check in" width="360" height="360" loading="lazy"></div><h3>You are asked first</h3><p class="small" style="margin:0">If someone reports your death, you get an email first and can cancel it.</p></div>
+</div>
+</div>
+</section>
+
+<section id="security" class="sec dark">
+<div class="wrap grid2">
+<div>
+<p class="lbl" style="color:rgba(245,240,232,.35)">Security</p>
+<h2 class="h2l" style="color:#f5f0e8">Honest about what we do.<br><em>And what we never do.</em></h2>
+</div>
+<div>
+<div class="si"><div class="dot"></div><div><p class="s1">No passwords stored</p><p class="s2">We never ask for passwords, seed phrases or PINs.</p></div></div>
+<div class="si"><div class="dot"></div><div><p class="s1">Nothing opens before verification</p><p class="s2">The plan opens only after two separate reviewers confirm the death and the contact's authority.</p></div></div>
+<div class="si"><div class="dot"></div><div><p class="s1">We never log in to your accounts</p><p class="s2">Your family sends each request through the platform's own form.</p></div></div>
+<div class="si"><div class="dot"></div><div><p class="s1">No promises a platform won't keep</p><p class="s2">If Instagram does not allow it, we will not offer it.</p></div></div>
+</div>
+</div>
+</section>
+
+<section id="pricing" class="sec">
+<div class="wrap grid2">
+<div>
+<p class="lbl">Pricing</p>
+<h2 class="h2l">One price.<br><em>Once.</em></h2>
+<p class="small" style="margin-top:22px">No subscription your family has to keep paying. Update your plan whenever life changes.</p>
+</div>
+<div class="price">
+<span class="num" id="price-label">Planned price</span>
+<div style="display:flex;align-items:baseline;gap:14px;margin-top:10px"><span class="big" id="price-main">$99.99</span><span class="mono" id="price-old" style="font-size:14px;color:#8a8070;text-decoration:line-through" hidden></span><span class="mono" style="font-size:13px;color:#8a8070">one time</span></div>
+<ul><li>All supported platforms</li><li>Trusted contacts and verification</li><li>Request letters for every account</li><li>Final message</li><li>Updates to platform rules</li></ul>
+<a href="#top" class="bp" id="price-cta" style="margin-top:22px">Join the waitlist →</a>
+<p class="note" id="price-note">No payment now. You pay only when your invite arrives.</p>
+</div>
+</div>
+</section>
+
+<section id="faq" class="sec">
+<div class="wrap grid2">
+<div><p class="lbl">FAQ</p><h2 class="h2l">Questions,<br><em>answered plainly.</em></h2></div>
+<div class="faq" id="faq-list"></div>
+</div>
+</section>
+
+<section class="sec">
+<div class="wrap">
+<h2 class="cta-h">You made the decisions.<br><em>Your family doesn't have to.</em></h2>
+<form class="form" data-waitlist="footer" novalidate>
+<label for="email-cta" class="sr">Email address</label>
+<input id="email-cta" name="email" type="email" autocomplete="email" placeholder="you@email.com" required>
+<button type="submit" class="bp">Join the waitlist →</button>
+<label class="check"><input type="checkbox" name="consent" required><span>Email me when my invite is ready. I have read the <a href="/privacy">privacy notice</a> and the <a href="/kvkk">KVKK notice</a>.</span></label>
+<p class="msg" role="status" aria-live="polite"></p>
+</form>
+</div>
+</section>
 </main>
-<footer><div class="wrap">Afterstate · Product preview</div></footer>
-</body></html>
+
+<footer class="foot">
+<div class="wrap">
+<span>Afterstate · Digital estate planning</span>
+<nav aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/kvkk">KVKK</a><a href="#" data-contact hidden>Contact</a></nav>
+</div>
+</footer>
+
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/platforms.js"></script>
+<script src="/assets/vendor/supabase-js-2.120.0.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/landing.js"></script>
+</body>
+</html>

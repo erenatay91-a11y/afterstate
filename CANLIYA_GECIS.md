@@ -1,0 +1,70 @@
+# Canlıya geçiş listesi
+
+Bu dal canlı siteye dokunmaz. Aşağıdaki adımlar bitince PR birleştirilir ve Vercel yeni siteyi yayına alır.
+
+## 1. Supabase (yaklaşık 15 dakika)
+
+1. Supabase panelinde afterstate projesini aç.
+2. SQL Editor > New query: `supabase/migrations/20261215000000_afterstate_pilot.sql` dosyasının tamamını yapıştır, Run.
+3. Anon key `assets/js/config.js` içine eklendi (15 Aralık). "service_role" anahtarını asla buraya koyma.
+4. Authentication > URL Configuration:
+   * Site URL: `https://afterstate.xyz`
+   * Redirect URLs: `https://afterstate.xyz/app/**` ve Vercel önizlemeleri için `https://project-cy2ci-*-erenatay91-a11ys-projects.vercel.app/app/**`
+5. Authentication > Emails > Templates: `supabase/templates/magic_link.html` içeriğini hem "Magic Link" hem "Confirm signup" şablonuna yapıştır. Konu: "Your Afterstate sign in link".
+
+## 2. Mail (Resend, yaklaşık 10 dakika)
+
+1. Resend > API Keys: yalnızca gönderme yetkili, notify.afterstate.xyz alan adına bağlı yeni bir anahtar oluştur.
+2. Supabase > Authentication > Emails > SMTP Settings: özel SMTP'yi aç.
+   * Host: `smtp.resend.com`, Port: `465`
+   * Username: `resend`, Password: Resend anahtarı
+   * Sender email: `hello@notify.afterstate.xyz`, Sender name: `Afterstate`
+3. Davet ve uyarı mailleri için fonksiyonu yükle. En kolayı Supabase CLI:
+
+```sh
+supabase login
+supabase link --project-ref vvpjdbepxyoieqsswrrg
+supabase secrets set RESEND_API_KEY=... SITE_URL=https://afterstate.xyz MAIL_FROM="Afterstate <hello@notify.afterstate.xyz>" REVIEW_ALERT_EMAIL=senin@mailin
+supabase functions deploy notify
+```
+
+CLI istemezsen: Supabase > Edge Functions > Deploy a new function > Via Editor, adı `notify`, `supabase/functions/notify/index.ts` içeriğini yapıştır. Secrets bölümüne aynı dört değeri ekle.
+
+## 3. Önizlemede dene
+
+1. Önizleme adresi: https://project-cy2ci-git-afterstate-pilot-v1-erenatay91-a11ys-projects.vercel.app . Anahtar girmeden önce sonuna `?demo=1` ekleyip her şeyi tarayıcında deneyebilirsin. Anahtarı girdikten sonra orada kendi mailinle giriş yap, plan kur, ikinci bir mail adresini güvendiğin kişi olarak ekle, daveti o adresten kabul et.
+2. Kendini inceleyici yap (SQL Editor, mailini yaz):
+
+```sql
+insert into public.admins (user_id) select id from auth.users where email = 'senin@mailin';
+```
+
+Ölüm doğrulaması iki ayrı inceleyici ister. Pilot başlamadan ikinci bir kişi de aynı şekilde eklenmeli.
+
+## 4. Yayına al
+
+1. `assets/js/config.js` içinde `contactEmail` alanını doldur.
+2. Hukuk metinlerindeki köşeli parantezli yerleri (unvan, adres, iletişim) doldur ve avukata onaylat. Onaydan sonra sayfaların üstündeki TASLAK şeridini kaldır.
+3. PR'ı birleştir. Vercel ana dalı otomatik yayına alır. Eski site git geçmişinde durur, tek tıkla geri alınabilir.
+
+## 5. Sonra açılacak anahtarlar
+
+* Ölüm bildirimi, avukat onayı ve iki inceleyici hazır olunca:
+
+```sql
+update public.app_settings set verification_enabled = true, waiting_days = 14;
+```
+
+* Ödeme, sağlayıcı hesabı (Lemon Squeezy ya da Paddle) açılıp ürün oluşturulunca: ödeme linkini `config.js` içindeki `checkoutUrl` alanına koy, sonra:
+
+```sql
+update public.app_settings set payments_enabled = true;
+```
+
+Ödeme şimdilik yalnızca bir bağlantı. Ödemeyi hesaba otomatik bağlayan webhook yok; davetli pilotta elle takip edilir.
+
+## Bilinmesi gerekenler
+
+* Supabase ücretsiz planda proje bir hafta kullanılmazsa durur. Pilot başlarken Pro plana geçmek gerekebilir.
+* Fiyat şu an canlı sitedeki gibi 99.99 USD. Kurucu fiyatı istersen `config.js` içindeki `foundingPrice` alanına yaz.
+* Site ve uygulama İngilizce, KVKK metni Türkçe. Türkiye pilotu için uygulamanın Türkçe sürümü ayrı bir iş.
