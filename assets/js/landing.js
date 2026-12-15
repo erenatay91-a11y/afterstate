@@ -6,6 +6,9 @@
   var n = (window.AFTERSTATE_PLATFORMS || []).length;
   if (n >= 20) Array.prototype.forEach.call(document.querySelectorAll('[data-platform-count]'), function (s) { s.textContent = (Math.floor(n / 10) * 10) + '+'; });
 
+  var checked = (window.AFTERSTATE_PLATFORMS || []).filter(function (p) { return p.checked; }).length;
+  if (checked) Array.prototype.forEach.call(document.querySelectorAll('[data-checked-count]'), function (s) { s.textContent = String(checked); });
+
   // Contact link
   if (cfg.contactEmail) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-contact]'), function (a) { a.href = 'mailto:' + cfg.contactEmail; a.hidden = false; });

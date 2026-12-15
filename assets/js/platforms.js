@@ -115,11 +115,8 @@
     }],
     ['tiktok', 'TikTok', 'social', {
       outcomes: ['memorialize', 'delete', 'keep'],
-      does: 'TikTok can memorialize the account with a "Remembering" label or delete it. Nobody can log in afterwards.',
-      forms: { memorialize: 'https://www.tiktok.com/legal/report/feedback', delete: 'https://www.tiktok.com/legal/report/feedback' },
-      needs: { memorialize: ['death', 'relation', 'login'], delete: ['death', 'relation', 'login'] },
-      actNow: 'In TikTok, open Settings, then Account legacy, to name a legacy contact or choose deletion yourself.',
-      verified: V, source: 'TikTok Support, as summarized by SimplyTrust'
+      does: 'TikTok has announced memorial and legacy options, but we could not open its own help pages to confirm the steps. Your family contacts TikTok support with the documents below.',
+      needs: { memorialize: ['death', 'relation', 'login'], delete: ['death', 'relation', 'login'] }
     }],
     ['snapchat', 'Snapchat', 'social', {
       outcomes: ['close', 'keep'],
@@ -134,17 +131,27 @@
       actNow: 'Set up Google’s Inactive Account Manager now. It can share your YouTube data with people you pick.', actNowLink: GOOGLE_IAM,
       verified: V, source: 'Google Account Help'
     }],
-    ['pinterest', 'Pinterest', 'social'], ['reddit', 'Reddit', 'social'], ['tumblr', 'Tumblr', 'social'],
+    ['pinterest', 'Pinterest', 'social', {
+      outcomes: ['delete', 'keep'],
+      does: 'Pinterest deletes the account when the family sends proof, such as an obituary or the death certificate. It never shares the login or account details.',
+      help: 'https://help.pinterest.com/en-gb/node/1076', needs: { delete: ['death', 'obituary'] },
+      verified: V, source: 'Pinterest Help Center'
+    }],
+    ['reddit', 'Reddit', 'social'], ['tumblr', 'Tumblr', 'social'],
     ['bluesky', 'Bluesky', 'social'], ['mastodon', 'Mastodon', 'social'], ['flickr', 'Flickr', 'social'],
     ['vimeo', 'Vimeo', 'social'], ['vk', 'VK', 'social'], ['eksi', 'Ekşi Sözlük', 'social'],
-    ['medium', 'Medium', 'social'], ['strava', 'Strava', 'social'], ['goodreads', 'Goodreads', 'social'],
+    ['medium', 'Medium', 'social', {
+      outcomes: ['close', 'keep'],
+      does: 'Medium closes the account and stops any subscription billing for an authorized representative. It asks who you are and how you are related, plus the death certificate.',
+      help: 'https://help.medium.com/hc/en-us/articles/360007084114-Deceased-or-incapacitated-user-policy',
+      needs: { close: ['death', 'id', 'relation', 'login'] }, verified: V, source: 'Medium Help Center'
+    }], ['strava', 'Strava', 'social'], ['goodreads', 'Goodreads', 'social'],
 
     // ---------------------------------------------------------------- messaging
     ['whatsapp', 'WhatsApp', 'messaging', {
       outcomes: ['close', 'keep'],
-      does: 'WhatsApp gives nobody access. It can remove the account on request, and it deletes accounts after about 120 days without use anyway.',
-      help: 'https://faq.whatsapp.com/', needs: { close: ['death', 'login'] },
-      verified: V, source: 'WhatsApp Help Center and the VOLS guide'
+      does: 'WhatsApp gives nobody access, and unused accounts are deleted after a long time. We could not open its own help pages to confirm the steps, so your family contacts WhatsApp support with the documents below.',
+      help: 'https://faq.whatsapp.com/828406668498455', needs: { close: ['death', 'login'] }
     }],
     ['discord', 'Discord', 'messaging', {
       outcomes: ['delete', 'keep'],
@@ -152,7 +159,11 @@
       forms: { delete: 'https://support.discord.com/hc/en-us/requests/new' }, help: 'https://support.discord.com/hc/en-us/articles/19872987802263',
       needs: { delete: ['death', 'relation', 'id', 'login'] }, verified: V, source: 'Discord Support'
     }],
-    ['telegram', 'Telegram', 'messaging'],
+    ['telegram', 'Telegram', 'messaging', {
+      outcomes: ['keep'],
+      does: 'Telegram has no process for families and gives nobody access. An unused account deletes itself after the period chosen in its settings, and deleting it on purpose needs the account itself.',
+      help: 'https://telegram.org/faq', verified: V, source: 'Telegram FAQ'
+    }],
     ['signal', 'Signal', 'messaging', { outcomes: ['keep'], does: 'Signal keeps almost nothing on its servers and has no process for families. Messages live only on the phone.' }],
     ['messenger', 'Messenger', 'messaging', {
       outcomes: ['memorialize', 'delete', 'keep'],
@@ -262,7 +273,12 @@
       does: 'Microsoft does not cancel on request after a death. Family stops it by closing the card it is billed to or by asking the bank.',
       help: MS, needs: { cancel: ['payment'] }, verified: V, source: 'Microsoft Support'
     }],
-    ['disney', 'Disney+', 'streaming'], ['hbo', 'HBO Max', 'streaming'], ['apple_tv', 'Apple TV+ and Apple One', 'streaming'],
+    ['disney', 'Disney+', 'streaming', {
+      outcomes: ['cancel', 'keep'],
+      does: 'Disney+ describes no process for families. With the login, the subscription is cancelled on the account page; yearly plans need its help centre. If another company bills it, cancel there. Otherwise closing the card stops the charges.',
+      forms: { cancel: 'https://help.disneyplus.com/en-GB/article/disneyplus-en-nl-cancel' }, needs: { cancel: ['login', 'payment'] },
+      verified: V, source: 'Disney+ Help Centre'
+    }], ['hbo', 'HBO Max', 'streaming'], ['apple_tv', 'Apple TV+ and Apple One', 'streaming'],
     ['exxen', 'Exxen', 'streaming'], ['gain', 'Gain', 'streaming'], ['tabii', 'tabii', 'streaming'], ['tod', 'TOD (beIN)', 'streaming'],
     ['dsmart', 'D-Smart', 'streaming'], ['mubi', 'MUBI', 'streaming'], ['paramount', 'Paramount+', 'streaming'], ['dazn', 'DAZN', 'streaming'],
     ['chatgpt', 'ChatGPT', 'streaming'], ['claude', 'Claude', 'streaming'], ['gym', 'Gym or fitness membership', 'streaming'],
@@ -280,7 +296,12 @@
       forms: { cancel: AMZ, close: AMZ }, needs: { cancel: ['death', 'login'], close: ['death', 'estate', 'id', 'login'] },
       verified: V, source: 'Amazon Help'
     }],
-    ['spotify', 'Spotify', 'music'], ['apple_music', 'Apple Music', 'music'], ['youtube_music', 'YouTube Music', 'music'],
+    ['spotify', 'Spotify', 'music', {
+      outcomes: ['cancel', 'keep'],
+      does: 'Spotify describes no process for families. With the login, Premium is cancelled on the account page; on a Family plan only the plan manager can cancel. If a phone company bills it, cancel there. Otherwise closing the card stops the charges.',
+      forms: { cancel: 'https://support.spotify.com/us/article/cancel-premium/' }, needs: { cancel: ['login', 'payment'] },
+      verified: V, source: 'Spotify Support'
+    }], ['apple_music', 'Apple Music', 'music'], ['youtube_music', 'YouTube Music', 'music'],
     ['deezer', 'Deezer', 'music'], ['fizy', 'fizy', 'music'], ['tidal', 'TIDAL', 'music'], ['storytel', 'Storytel', 'music'],
 
     // ---------------------------------------------------------------- shopping
@@ -292,7 +313,12 @@
     }],
     ['trendyol', 'Trendyol', 'shopping'], ['hepsiburada', 'Hepsiburada', 'shopping'], ['n11', 'n11', 'shopping'],
     ['getir', 'Getir', 'shopping'], ['yemeksepeti', 'Yemeksepeti', 'shopping'], ['ebay', 'eBay', 'shopping'],
-    ['etsy', 'Etsy', 'shopping'], ['aliexpress', 'AliExpress', 'shopping'], ['temu', 'Temu', 'shopping'],
+    ['etsy', 'Etsy', 'shopping', {
+      outcomes: ['close', 'data', 'keep'],
+      does: 'Etsy gives nobody access, but its team closes the account and in some cases provides some of its content. It asks for proof such as the death certificate.',
+      help: 'https://www.etsy.com/legal/policy/deceased-members/239384514748', needs: { close: ['death', 'login'], data: ['death', 'id', 'login'] },
+      verified: V, source: 'Etsy House Rules'
+    }], ['aliexpress', 'AliExpress', 'shopping'], ['temu', 'Temu', 'shopping'],
     ['uber', 'Uber', 'shopping'], ['airbnb', 'Airbnb', 'shopping'], ['booking', 'Booking.com', 'shopping'],
     ['airline_miles', 'Airline miles (Miles&Smiles and others)', 'shopping', { outcomes: ['transfer', 'close', 'keep'], does: 'Airlines decide whether miles pass to heirs. Some allow it with a certificate of inheritance, many do not.' }],
 
@@ -342,19 +368,40 @@
       does: 'Xbox is part of your Microsoft account. Family can close it with the login. Game Pass stops when the card it is billed to is closed.',
       help: MS, needs: { close: ['login', 'devices'], cancel: ['payment'] }, verified: V, source: 'Microsoft Support'
     }],
-    ['steam', 'Steam', 'gaming'], ['playstation', 'PlayStation Network', 'gaming'], ['nintendo', 'Nintendo', 'gaming'],
+    ['steam', 'Steam', 'gaming'],
+    ['playstation', 'PlayStation Network', 'gaming', {
+      outcomes: ['close', 'keep'],
+      does: 'PlayStation describes no process for families. Closing an account deletes everything on it, bought games included, after a 30 day freeze. Your family contacts PlayStation Support with the documents below.',
+      help: 'https://www.playstation.com/en-us/support/account/close-account/', needs: { close: ['death', 'id', 'login'] },
+      verified: V, source: 'PlayStation Support'
+    }], ['nintendo', 'Nintendo', 'gaming'],
     ['epic', 'Epic Games', 'gaming'], ['battlenet', 'Battle.net', 'gaming'], ['ea', 'EA app', 'gaming'],
     ['roblox', 'Roblox', 'gaming'], ['riot', 'Riot Games', 'gaming'], ['twitch', 'Twitch', 'gaming'],
 
     // ---------------------------------------------------------------- work
     ['work_email', 'Work email and accounts', 'work', { outcomes: ['notify', 'keep'], does: 'Work accounts belong to the employer. The family only needs to tell HR, who closes them.' }],
-    ['slack', 'Slack', 'work'], ['notion', 'Notion', 'work'], ['github', 'GitHub', 'work'], ['figma', 'Figma', 'work'],
+    ['slack', 'Slack', 'work'], ['notion', 'Notion', 'work'],
+    ['github', 'GitHub', 'work', {
+      outcomes: ['ownership', 'cancel', 'keep'],
+      does: 'GitHub works with next of kin, a successor you named, or a collaborator to move public repositories or cancel billing. It may ask for ID, the death certificate and proof of authority.',
+      help: 'https://docs.github.com/en/site-policy/other-site-policies/github-deceased-user-policy',
+      needs: { ownership: ['death', 'id', 'estate'], cancel: ['death', 'id'] },
+      actNow: 'Name a successor in your GitHub account settings now.', verified: V, source: 'GitHub Docs'
+    }],
+    ['figma', 'Figma', 'work'],
     ['canva', 'Canva', 'work'], ['zoom', 'Zoom', 'work'], ['upwork', 'Upwork', 'work'], ['fiverr', 'Fiverr', 'work'],
 
     // ---------------------------------------------------------------- business
     ['domains', 'Domain names (GoDaddy, Namecheap and others)', 'business', { outcomes: ['ownership', 'keep'], does: 'A domain lapses if nobody renews it. Your family needs to know which registrar holds it and when it expires.' }],
     ['website', 'Website or hosting', 'business'], ['shopify', 'Shopify store', 'business'], ['stripe', 'Stripe', 'business'],
-    ['patreon', 'Patreon', 'business'], ['substack', 'Substack', 'business'], ['youtube_channel', 'YouTube channel income', 'business'],
+    ['patreon', 'Patreon', 'business'],
+    ['substack', 'Substack', 'business', {
+      outcomes: ['close', 'keep'],
+      does: 'Substack cancels subscriptions and removes the account and its posts for family who prove their authority, such as with a will or estate letter, plus an obituary. It will not hand the publication over, change bank details or refund readers.',
+      help: 'https://support.substack.com/hc/en-us/articles/4406784637460', needs: { close: ['death', 'estate', 'obituary'] },
+      verified: V, source: 'Substack Help Center'
+    }],
+    ['youtube_channel', 'YouTube channel income', 'business'],
     ['meta_ads', 'Meta business and ads', 'business'], ['app_store_dev', 'App Store or Google Play developer', 'business'],
 
     // ---------------------------------------------------------------- phone
@@ -368,6 +415,12 @@
     ['password_manager', 'Password manager (1Password, Bitwarden and others)', 'other', { outcomes: ['keep'], does: 'Some password managers have an emergency access feature. Set it up there yourself. Afterstate never stores passwords.' }],
     ['edevlet', 'e-Devlet', 'other', { outcomes: ['keep'], does: 'Nothing to close. Your family uses their own e-Devlet to get the death record and start the inheritance process.' }]
   ];
+
+  // The 40 accounts people have most often. Shown first, and offered in the first time setup.
+  var TOP = ['instagram', 'facebook', 'whatsapp', 'youtube', 'tiktok', 'twitter', 'linkedin', 'snapchat', 'pinterest', 'telegram',
+    'messenger', 'discord', 'threads', 'gmail', 'outlook', 'yahoo', 'icloud_mail', 'apple', 'google_drive', 'onedrive',
+    'dropbox', 'netflix', 'spotify', 'prime_video', 'disney', 'youtube_premium', 'microsoft365', 'adobe', 'amazon', 'paypal',
+    'bank', 'credit_card', 'coinbase', 'binance', 'xbox', 'playstation', 'kindle', 'audible', 'github', 'etsy'];
 
   var WALLET_DOES = 'A self custody wallet has no company behind it. Nobody can recover it without the device or the recovery phrase. Keep them somewhere safe offline and tell your family where to look. Never write the phrase itself into Afterstate.';
   var PHONE_TIP = 'Many accounts send their sign in codes to this number. Keeping it alive helps your family with the rest of your plan.';
@@ -387,6 +440,9 @@
     p.actNowLink = x.actNowLink || null;
     p.verified = x.verified || null;
     p.source = x.source || null;
+    // The page we read: the help link, or the first form.
+    p.sourceUrl = x.verified ? (x.src || x.help || Object.keys(p.forms).map(function (k) { return p.forms[k]; })[0] || null) : null;
+    p.top = TOP.indexOf(row[0]) >= 0;
     return p;
   });
 
@@ -399,6 +455,11 @@
   window.AFTERSTATE_OUTCOMES = O;
   window.AFTERSTATE_CATEGORIES = CATEGORIES;
   window.AFTERSTATE_PLATFORMS = PLATFORMS;
+  window.AFTERSTATE_TOP = TOP;
+  window.AFTERSTATE_CHECKED_ON = function (p) {
+    if (!p || !p.verified) return '';
+    return new Date(p.verified + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
   window.AFTERSTATE_IS_CUSTOM = function (id) { return CUSTOM.test(id || ''); };
 
   // A platform by id. An account the owner typed in gets a plain entry with general outcomes.

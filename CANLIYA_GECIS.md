@@ -83,14 +83,47 @@ Bu adımları PR'ı birleştirmeden önce yap. Sırası önemli: önce veritaban
 1. Supabase > SQL Editor > New query: `supabase/migrations/20261215120000_checkins_and_catalog.sql` dosyasının tamamını yapıştır, Run. "Success" görmelisin. İki kez çalışsa da zarar vermez. Eski kayıtlardaki birkaç seçenek adını da yenisine çevirir (Instagram "remove" → "delete", Google → Gmail).
 2. Gizli kelimeyi oluştur: kendin uzun, rastgele bir metin uydur (en az 32 karakter, örneğin bir şifre üreticisinden). Bunu kimseye, bana da gönderme.
 3. Supabase > Edge Functions > Secrets: Add new secret. Name: `CRON_SECRET`, Value: 2. adımdaki metin. Save.
-4. Supabase > Edge Functions > notify > Code: içeriğin tamamını sil, GitHub'daki bu daldan `supabase/functions/notify/index.ts` dosyasının tamamını yapıştır, Deploy.
-5. Supabase > Integrations > Cron (kapalıysa Enable) > Jobs > Create job:
-   * Name: `afterstate-daily-checkin`
-   * Schedule: `0 9 * * *` (her gün 09:00 UTC, yani İstanbul saatiyle 12:00)
-   * Type: Supabase Edge Function, Method: POST, Edge Function: `notify`
-   * HTTP Headers: yeni satır ekle, Name `x-cron-secret`, Value 2. adımdaki metin.
-   * Authorization satırı boşsa: Name `Authorization`, Value `Bearer ` ve ardından `assets/js/config.js` içindeki anon key.
-   * Create.
+4. Supabase > Edge Functions > notify > Code: içeriğin tamamını sil, GitHub'daki bu daldan `supabase/functions/notify/index.ts` dosyasının tamamını yapıştır, Deploy. Sonra aynı fonksiyonun Details sekmesinde "Verify JWT with legacy secret" (eski adı "Enforce JWT Verification") ayarını kapat ve kaydet. Kod giriş yapan kullanıcıyı kendisi kontrol eder, günlük görev de `x-cron-secret` ile gelir; bu ayar açıkken günlük görev 401 "Invalid JWT" alır.
+5. Supabase > SQL Editor > New query: aşağıdakini yapıştır, `ANAHTARI_BURAYA` yerine 2. adımdaki metni koy (tırnaklar kalsın), Run. Tekrar çalıştırılırsa eski görevi silip yenisini kurar.
+
+```sql
+create extension if not exists pg_cron;
+create extension if not exists pg_net with schema extensions;
+
+select cron.unschedule('afterstate-daily-checkin')
+ where exists (select 1 from cron.job where jobname = 'afterstate-daily-checkin');
+
+select cron.schedule(
+  'afterstate-daily-checkin',
+  '0 9 * * *',  -- her gün 09:00 UTC, İstanbul saatiyle 12:00
+  $job$
+  select net.http_post(
+    url := 'https://vvpjdbepxyoieqsswrrg.supabase.co/functions/v1/notify',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-cron-secret', 'ANAHTARI_BURAYA'
+    ),
+    body := '{}'::jsonb
+  );
+  $job$
+);
+```
+
+   Deneme: `select net.http_post(...)` kısmını tek başına çalıştır, sonra `select status_code, content from net._http_response order by created desc limit 1;`. 200 ve `"ok":true` görmelisin. 403 anahtar CRON_SECRET ile aynı değil demektir; 401 "Invalid JWT" ise 4. adımdaki ayar hâlâ açıktır.
 6. PR'ı birleştir. Vercel yeni siteyi yayına alır.
 
 Nasıl çalışır: kullanıcı ne sıklıkla sorulacağını seçer (30, 60, 90 veya 180 gün, varsayılan 60) ve cevap için bekleme süresini (7, 14 veya 30 gün, varsayılan 14). Süre dolunca "Are you still there?" maili gider, bekleme süresinin yarısında bir hatırlatma daha. Bekleme süresi de biterse kabul etmiş güvenilir kişilere "iyi mi?" maili gider. Biri "They are OK" derse sayaç sıfırlanır. Giriş yapmak da sayacı sıfırlar. Sessizlik tek başına planı açmaz: ölüm bildirimi ve iki ayrı inceleyici hâlâ şart.
+
+## Güven paketi: 40 kontrol edilmiş platform, ilk kurulum, açıklayıcı davet maili (PR: afterstate-v3-trust)
+
+Bu PR için SQL yok. Birleştirmeden önce tek adım:
+
+1. Supabase > Edge Functions > notify > Code: içeriğin tamamını sil, bu daldan `supabase/functions/notify/index.ts` dosyasının tamamını yapıştır, Deploy. (Davet maili artık güvenilir kişiye ne demek olduğunu ve "iyi mi?" sorusunu anlatıyor.) Secret'lar ve JWT ayarı olduğu gibi kalır.
+2. PR'ı birleştir.
+
+Ne değişti:
+* En çok kullanılan 40 platform "Most used" sekmesinde ilk sırada. 36'sı resmi yardım sayfasından kontrol edildi; her birinde son kontrol tarihi ve resmi sayfa linki görünür. WhatsApp ve TikTok'un kendi sayfaları buradan açılamadığı için, banka ve kredi kartı da tek bir resmi kaynağı olmadığı için "Not checked yet" olarak kaldı. Toplam kontrol edilmiş platform sayısı 40.
+* Yeni üye ilk girişte 3 adımlık kurulum görür: ana hesaplarını seçer, bir güvenilir kişi ekler, kontrol sıklığını seçer. İstediği an atlayabilir. Planında hesap ya da güvenilir kişisi olan biri bu ekranı görmez.
+* Küçük yazılar, etiketler, butonlar ve formlar daktilo yazısından (JetBrains Mono) sade Inter'e geçti. Başlıklar, kırmızı italik logo, renkler ve görseller aynı. Eski görünümü karşılaştırmak için adresin sonuna `?font=old` ekle; geri dönmek için `?font=new`.
+* Ana başlık sakin kaldı; alt başlıklara, boş ekranlara ve küçük notlara hafif esprili cümleler eklendi. Güvenilir kişi mailleri, kontrol mailleri, ölüm bildirimi ve teslim ekranları ciddi kaldı.
+* Maillerdeki buton ve alt not da sade yazı tipine geçti. notify kodunu zaten yeniden yapıştıracaksın. Supabase'deki 3 mail şablonunu (`supabase/templates`) yeniden yapıştırmak isteğe bağlı, yapıştırmazsan eski yazı tipiyle gitmeye devam eder.

@@ -32,8 +32,8 @@ function layout(title: string, paragraphs: string[], button?: { href: string; la
 <p style="font-style:italic;color:#c8401a;font-size:30px;margin:0 0 28px">Afterstate</p>
 <h1 style="font-weight:400;font-size:28px;line-height:1.2;margin:0 0 18px">${esc(title)}</h1>
 ${paragraphs.map((p) => `<p style="font-size:17px;line-height:1.6;margin:0 0 14px">${p}</p>`).join('')}
-${button ? `<p style="margin:26px 0"><a href="${esc(button.href)}" style="background:#c8401a;color:#f5f0e8;text-decoration:none;font-family:monospace;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 22px;display:inline-block">${esc(button.label)}</a></p>` : ''}
-<p style="font-family:monospace;font-size:12px;color:#8a8070;margin-top:32px">Afterstate never asks for passwords. If you did not expect this email, you can ignore it.</p>
+${button ? `<p style="margin:26px 0"><a href="${esc(button.href)}" style="background:#c8401a;color:#f5f0e8;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 22px;display:inline-block">${esc(button.label)}</a></p>` : ''}
+<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#8a8070;margin-top:32px">Afterstate never asks for passwords. If you did not expect this email, you can ignore it.</p>
 </div></body></html>`;
 }
 
@@ -139,14 +139,20 @@ Deno.serve(async (req) => {
         return json({ sent: false, reason: 'An invitation was sent in the last hour.' }, 429);
       }
       const owner = c.owner_name || 'Someone';
+      const { data: prof } = await admin.from('profiles').select('checkin_days').eq('id', user.id).maybeSingle();
+      const days = prof?.checkin_days ?? 60;
+      const h = (t: string) => `<b>${t}</b>`;
       await send(c.email, `${owner} named you as a trusted contact on Afterstate`, layout(
         `${owner} trusts you with their digital plan`,
         [
           `Hi ${esc(c.name)},`,
-          `${esc(owner)} has written down what should happen to their online accounts when they die, and named you as a trusted contact.`,
-          'You see nothing of the plan now. If they die, you can report it, and after a careful check you will get their wishes, the documents to gather, a ready letter and each platform’s own form.',
+          `${esc(owner)} uses Afterstate to write down what should happen to their online accounts, such as Instagram, Gmail or their bank, when they die. They named you as one of the people they trust with it.`,
+          `${h('Now:')} nothing changes for you. You do not see their plan, and the only thing to do is accept or decline.`,
+          `${h('If they go quiet:')} we ask ${esc(owner)} every ${days} days whether they are fine. If they stop answering, we email you to ask whether they are OK. Usually they are, and one click tells us so.`,
+          `${h('If they die:')} you can report it on Afterstate. ${esc(owner)} is emailed first and can cancel it, and two people check the report. Then you receive their wishes for each account, the documents to gather, ready letters and each platform’s own form.`,
+          'You can decline now or step down later. Afterstate never asks you for their passwords. To accept, sign in or create an Afterstate account with this email address.',
         ],
-        { href: `${SITE_URL}/app/#/invite/${c.invite_token}`, label: 'See the invitation' },
+        { href: `${SITE_URL}/app/#/invite/${c.invite_token}`, label: 'Accept or decline' },
       ));
       await admin.from('contacts').update({ invite_sent_at: new Date().toISOString() }).eq('id', c.id);
       return json({ sent: true });

@@ -163,15 +163,138 @@
       el('a', { class: 'bl', href: '#/plan', text: 'Go to my plan' })]), 'Password');
   }
 
+  // Where a platform's rules come from, and when they were last read.
+  function sourceLine(p) {
+    if (p.custom) return null;
+    if (p.checked) return el('p', { class: 'mono src', 'data-checked': p.verified }, ['Last checked ' + window.AFTERSTATE_CHECKED_ON(p) + ' on ' + p.source + ' · ',
+      p.sourceUrl ? el('a', { href: p.sourceUrl, target: '_blank', rel: 'noopener', text: 'Official page ↗' }) : null]);
+    return el('p', { class: 'mono src' }, ['Not checked yet on ' + p.name + '’s own pages. ',
+      p.help ? el('a', { href: p.help, target: '_blank', rel: 'noopener', text: 'Their help page ↗' }) : null]);
+  }
+
+  // ---------------------------------------------------------------- owner: first time setup
+  // Three short steps so a new member is not dropped into 157 platforms: main accounts, one trusted contact, check ins.
+  // Everything it saves can be changed later on the Plan, Contacts and Check ins pages.
+  var SETUP_PICKS = ['instagram', 'facebook', 'whatsapp', 'gmail', 'apple', 'google_drive', 'youtube', 'netflix',
+    'spotify', 'tiktok', 'twitter', 'linkedin', 'amazon', 'paypal', 'bank', 'outlook'];
+  function setupKey() { return 'afterstate_setup_' + (state.user && state.user.id); }
+  function setupDone() { try { return localStorage.getItem(setupKey()) === 'done'; } catch (e) { return true; } }
+  function markSetupDone() { try { localStorage.setItem(setupKey(), 'done'); } catch (e) { /* private mode */ } }
+
+  async function setupView() {
+    var s = setupView.s || (setupView.s = { step: 1, picks: {}, contact: null });
+    var contacts = await api.contacts();
+    var steps = ['Your main accounts', 'Someone you trust', 'Check ins'];
+    var progress = el('ol', { class: 'steps', 'aria-label': 'Setup steps' }, steps.map(function (t, i) {
+      return el('li', { class: i + 1 === s.step ? 'now' : i + 1 < s.step ? 'done' : '', text: (i + 1) + '. ' + t });
+    }));
+    var skip = el('button', { type: 'button', class: 'linkbtn', 'data-setup-skip': '', text: 'Skip setup, show me everything', onclick: function () { markSetupDone(); setupView.s = null; go('plan'); } });
+    var m = msgEl();
+    var nodes = header('Setup', h1('Three minutes', 'to a first plan.'), 'Three short steps. You can change everything later, and add any other account from the full list.');
+    nodes.push(progress);
+
+    if (s.step === 1) {
+      var grid = el('div', { class: 'picks', role: 'group', 'aria-label': 'Your main accounts' });
+      SETUP_PICKS.forEach(function (id) {
+        var p = window.AFTERSTATE_PLATFORM(id);
+        var cb = el('input', { type: 'checkbox', value: id, checked: !!s.picks[id] });
+        cb.addEventListener('change', function () { if (cb.checked) s.picks[id] = true; else delete s.picks[id]; });
+        grid.appendChild(el('label', { class: 'pick', 'data-pick': id }, [cb, el('span', { text: p.name })]));
+      });
+      var next = el('button', { type: 'button', class: 'bp', 'data-setup-next': '', text: 'Next →', onclick: function () {
+        if (!Object.keys(s.picks).length) return say(m, 'Tick at least one account, or skip setup.');
+        s.step = 2; setupView();
+      } });
+      nodes.push(el('div', { class: 'box' }, [
+        el('h2', { text: 'Which of these do you use?' }),
+        el('p', { class: 'small', text: 'Each one gets the choice most people make, which you can change later. Never type a password anywhere in Afterstate.' }),
+        grid, el('div', { class: 'row', style: 'margin-top:16px' }, [next]), m
+      ]));
+    } else if (s.step === 2) {
+      var hasContact = contacts.length > 0;
+      var full = el('input', { type: 'text', maxlength: '120', value: state.profile.full_name || '', autocomplete: 'name' });
+      var name = el('input', { type: 'text', maxlength: '120' });
+      var email = el('input', { type: 'email', maxlength: '254', autocomplete: 'off' });
+      var rel = el('input', { type: 'text', maxlength: '60', placeholder: 'e.g. Sister' });
+      var back = el('button', { type: 'button', class: 'bl', text: '← Back', onclick: function () { s.step = 1; setupView(); } });
+      var later = el('button', { type: 'button', class: 'bl', 'data-setup-later': '', text: hasContact ? 'Next →' : 'Do this later', onclick: function () { s.contact = null; s.step = 3; setupView(); } });
+      var next2 = el('button', { type: 'submit', class: 'bp', 'data-setup-next': '', text: 'Next →' });
+      nodes.push(el('form', { class: 'box', novalidate: true, onsubmit: function (e) {
+        e.preventDefault();
+        if (!full.value.trim()) return say(m, 'Please enter your full name. Your contact and the platforms need it.');
+        if (!name.value.trim()) return say(m, 'Please enter their name.');
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim())) return say(m, 'Please enter a valid email address.');
+        s.fullName = full.value.trim();
+        s.contact = { name: name.value.trim(), email: email.value.trim().toLowerCase(), relationship: rel.value.trim() };
+        s.step = 3; setupView();
+      } }, [
+        el('h2', { text: hasContact ? 'You already have a trusted contact' : 'Who should we ask if you go quiet?' }),
+        el('p', { class: 'small', text: 'A trusted contact sees nothing of your plan now. If you stop answering our check ins, we ask them whether you are OK. If you die, they report it, and after a careful check they get your wishes and everything prepared for them. We email them once to explain this.' }),
+        hasContact ? el('p', { class: 'small', text: 'You named ' + contacts.map(function (c) { return c.name; }).join(', ') + '. You can add more on the Contacts page.' }) : null,
+        hasContact ? null : field('Your full name', full),
+        hasContact ? null : field('Their name', name),
+        hasContact ? null : field('Their email', email),
+        hasContact ? null : field('Relationship (optional)', rel),
+        el('div', { class: 'row', style: 'margin-top:16px' }, [back, hasContact ? null : next2, later]), m
+      ]));
+    } else {
+      var per = el('select', { 'aria-label': 'How often' });
+      [[30, 'Every 30 days'], [60, 'Every 60 days'], [90, 'Every 90 days'], [180, 'Every 180 days']].forEach(function (o) {
+        per.appendChild(el('option', { value: String(o[0]), text: o[1], selected: (state.profile.checkin_days || 60) === o[0] }));
+      });
+      var gr = el('select', { 'aria-label': 'How long to wait' });
+      [[7, '7 days'], [14, '14 days'], [30, '30 days']].forEach(function (o) {
+        gr.appendChild(el('option', { value: String(o[0]), text: o[1], selected: (state.profile.grace_days || 14) === o[0] }));
+      });
+      var back3 = el('button', { type: 'button', class: 'bl', text: '← Back', onclick: function () { s.step = 2; setupView(); } });
+      var finish = el('button', { type: 'submit', class: 'bp', 'data-setup-finish': '', text: 'Finish setup' });
+      var picked = Object.keys(s.picks);
+      nodes.push(el('form', { class: 'box', onsubmit: function (e) {
+        e.preventDefault();
+        busy(finish, async function () {
+          try {
+            if (s.fullName && s.fullName !== state.profile.full_name) { await api.saveName(s.fullName); state.profile.full_name = s.fullName; }
+            var have = {}; (await api.plan()).forEach(function (i) { have[i.platform_id] = true; });
+            for (var i = 0; i < picked.length; i++) {
+              var p = window.AFTERSTATE_PLATFORM(picked[i]);
+              if (!have[p.id]) await api.savePlanItem({ platform_id: p.id, outcome: p.outcomes[0], account_hint: '', note: '' });
+            }
+            await api.saveCheckinSettings(Number(per.value), Number(gr.value));
+            state.profile.checkin_days = Number(per.value); state.profile.grace_days = Number(gr.value);
+            var mailNote = '';
+            if (s.contact) {
+              var r = await api.addContact(s.contact);
+              if (r.mail && r.mail.sent === false) mailNote = ' Your contact is saved, but the email did not go out: ' + (r.mail.reason || 'try again later') + '. You can resend it on the Contacts page.';
+            }
+            markSetupDone(); setupView.s = null;
+            planView.ui = { cat: 'mine', q: '' };
+            setupView.done = 'Your first plan is ready: ' + picked.length + (picked.length === 1 ? ' account' : ' accounts') + ' with the usual choice. Open each one to check it or change it.' + mailNote;
+            go('plan');
+          } catch (err) { say(m, errText(err)); }
+        });
+      } }, [
+        el('h2', { text: 'How often should we check on you?' }),
+        el('p', { class: 'small', text: 'We email you a one click “I’m still here” question. If you do not answer in time, we ask your trusted contacts whether you are OK. Silence alone never opens your plan.' }),
+        field('Ask me', per), field('Then wait before asking my contacts', gr),
+        el('p', { class: 'small', text: 'You picked ' + picked.length + (picked.length === 1 ? ' account' : ' accounts') + (s.contact ? ' and ' + s.contact.name + ' as your trusted contact.' : '.') }),
+        el('div', { class: 'row', style: 'margin-top:16px' }, [back3, finish]), m
+      ]));
+    }
+    nodes.push(el('div', { class: 'row', style: 'margin-top:8px' }, [skip]));
+    render(nodes, 'Setup');
+  }
+
   // ---------------------------------------------------------------- owner: plan
   async function planView() {
     var items = await api.plan();
     var byId = {}; items.forEach(function (i) { byId[i.platform_id === 'google' ? 'gmail' : i.platform_id] = i; });
     var CATS = window.AFTERSTATE_CATEGORIES;
     var all = window.AFTERSTATE_PLATFORMS;
-    var ui = planView.ui || (planView.ui = { cat: items.length ? 'mine' : 'all', q: '' });
+    var ui = planView.ui || (planView.ui = { cat: items.length ? 'mine' : 'top', q: '' });
     var nodes = header('Your plan', h1('One wish', 'for each account.'), 'Find your accounts by category or search, and choose what should happen to each. Only choices the platform supports are offered. Never write a password here.');
+    if (setupView.done) { nodes.push(el('p', { class: 'msg ok', 'data-setup-done': '', text: setupView.done })); setupView.done = null; }
     if (!state.profile.full_name) nodes.push(nameBox());
+    if (!items.length) nodes.push(el('p', { class: 'tip', 'data-setup-link': '' }, ['Your accounts don’t know your wishes yet. ', el('a', { href: '#/setup', text: 'Start the 3 minute setup' }), ' and come back to fine tune.']));
 
     var count = el('p', { class: 'small', 'data-plan-count': '' });
     function setCount() { count.textContent = Object.keys(byId).length + ' accounts in your plan · ' + all.length + ' platforms to choose from.'; }
@@ -186,6 +309,7 @@
     function inCat(p) {
       if (ui.cat === 'all') return true;
       if (ui.cat === 'mine') return !!byId[p.id];
+      if (ui.cat === 'top') return p.top;
       return p.cat === ui.cat;
     }
     function customRows() {
@@ -195,7 +319,7 @@
     function drawTabs() {
       tabs.innerHTML = '';
       var mineN = Object.keys(byId).length;
-      [['all', 'All'], ['mine', 'In my plan (' + mineN + ')']].concat(CATS.map(function (c) { return [c.id, c.label]; })).forEach(function (t) {
+      [['mine', 'In my plan (' + mineN + ')'], ['top', 'Most used (' + window.AFTERSTATE_TOP.length + ')'], ['all', 'All']].concat(CATS.map(function (c) { return [c.id, c.label]; })).forEach(function (t) {
         tabs.appendChild(el('button', { type: 'button', class: 'tab', 'data-cat': t[0], 'aria-pressed': ui.cat === t[0] ? 'true' : 'false', text: t[1], onclick: function () { ui.cat = t[0]; drawTabs(); drawList(); } }));
       });
     }
@@ -206,10 +330,10 @@
       CATS.forEach(function (c) {
         var group = shown.filter(function (p) { return p.cat === c.id; });
         if (!group.length) return;
-        if (ui.cat === 'all' || ui.cat === 'mine' || ui.q) list.appendChild(el('h3', { class: 'cath', text: c.label }));
+        if (ui.cat === 'all' || ui.cat === 'mine' || ui.cat === 'top' || ui.q) list.appendChild(el('h3', { class: 'cath', text: c.label }));
         group.forEach(function (p) { list.appendChild(platformBox(p)); });
       });
-      if (!shown.length && ui.cat === 'mine' && !ui.q) list.appendChild(el('p', { class: 'small', text: 'Nothing in your plan yet. Pick a category above or search.' }));
+      if (!shown.length && ui.cat === 'mine' && !ui.q) list.appendChild(el('p', { class: 'small', text: 'Nothing in your plan yet, so your accounts are making it up as they go. Pick a category above or search.' }));
       list.appendChild(customBox(ui.q));
     }
     search.addEventListener('input', function () { ui.q = search.value; drawList(); });
@@ -256,6 +380,7 @@
       });
       var badge = p.checked ? el('span', { class: 'status ok', text: 'Rules checked' }) : el('span', { class: 'status', text: p.custom ? 'Added by you' : 'Not checked yet' });
       bodyWrap.appendChild(el('p', { class: 'small', style: 'margin:12px 0 0', text: p.does }));
+      var src = sourceLine(p); if (src) bodyWrap.appendChild(src);
       bodyWrap.appendChild(opts);
       bodyWrap.appendChild(field('Which account (optional)', hint));
       bodyWrap.appendChild(field(p.cat === 'crypto' ? 'Where to find it (optional)' : 'Note for your family (optional)', note));
@@ -396,7 +521,7 @@
         actions, m
       ]));
     });
-    if (!list.length) nodes.push(el('p', { class: 'small', text: 'No trusted contacts yet. Most people pick one or two family members.' }));
+    if (!list.length) nodes.push(el('p', { class: 'small', text: 'No trusted contacts yet. Most people pick one or two family members, ideally ones who read their email.' }));
 
     var name = el('input', { type: 'text', maxlength: '120', required: true });
     var email = el('input', { type: 'email', maxlength: '254', required: true, autocomplete: 'off' });
@@ -416,7 +541,7 @@
         } catch (err) { say(m, errText(err)); }
       });
     } }, [el('h2', { text: 'Add a trusted contact' }), field('Their name', name), field('Their email', email), field('Relationship (optional)', rel),
-      el('p', { class: 'small', style: 'margin:14px 0 0', text: 'We email them once to tell them you named them. Please let them know yourself too.' }),
+      el('p', { class: 'small', style: 'margin:14px 0 0', text: 'We email them once to explain what this means, including that we will ask them whether you are OK if you stop answering our check ins. Please tell them yourself too.' }),
       el('div', { class: 'row', style: 'margin-top:14px' }, [b]), m]));
     render(nodes, 'Trusted contacts');
   }
@@ -513,7 +638,7 @@
     render(header('Invitation', h1((c.owner_name || 'Someone') + ' trusts you', 'with their digital plan.'), 'They wrote down what should happen to their online accounts. If they die, you will be the one to send the requests, with everything prepared for you.').concat([
       el('div', { class: 'box' }, [
         el('p', { style: 'margin:0', text: 'What accepting means:' }),
-        el('ul', { class: 'small' }, [el('li', { text: 'You see nothing of their plan now.' }), el('li', { text: 'If they die, you can report it here. They are emailed first and can cancel.' }), el('li', { text: 'After two reviewers verify it, you get their wishes, the documents to gather, a letter and each platform’s form.' }), el('li', { text: 'You can step down at any time.' })])
+        el('ul', { class: 'small' }, [el('li', { text: 'You see nothing of their plan now.' }), el('li', { text: 'If they stop answering our regular check ins, we email you to ask whether they are OK. One click says they are.' }), el('li', { text: 'If they die, you can report it here. They are emailed first and can cancel.' }), el('li', { text: 'After two reviewers verify it, you get their wishes, the documents to gather, a letter and each platform’s form.' }), el('li', { text: 'You can step down at any time.' })])
       ]),
       el('div', { class: 'row' }, [yes, no]), m
     ]), 'Invitation');
@@ -686,7 +811,14 @@
       : name === 'signup' ? signInView(null, null, 'signup')
       : signInView(h ? '/' + h : null, null);
     try {
-      if (name === 'plan') await planView();
+      if (name === 'plan' && !setupDone() && api.mode !== 'closed') {
+        var first = await api.plan();
+        if (!first.length && !(await api.contacts()).length) { go('setup'); return; }
+        markSetupDone();
+        await planView();
+      }
+      else if (name === 'plan') await planView();
+      else if (name === 'setup') await setupView();
       else if (name === 'checkin') await checkinView();
       else if (name === 'signup') go('plan');
       else if (name === 'contacts') await contactsView();
