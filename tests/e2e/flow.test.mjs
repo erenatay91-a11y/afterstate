@@ -115,6 +115,7 @@ ok($$(dom, '#problem .pi').length === 3, 'landing states the problem in three po
 ok($$(dom, '#how .ft').length === 3 && $$(dom, '#how img').length === 3, 'landing shows the three step solution as How it works, with the illustrations');
 ok(!$(dom, '#solution') && $(dom, '#problem .pgrid') && $$(dom, '#problem .pgrid .pi').length === 3, 'the problem boxes sit under the problem text, and there is one solution section');
 ok(['top', 'problem', 'how'].every((id, i, a) => !i || $(dom, '#' + a[i - 1]).compareDocumentPosition($(dom, '#' + id)) & 4) && $(dom, '#how').compareDocumentPosition($(dom, '.sec.dark')) & 4, 'the page runs hero, problem, how it works, then the dark safety block');
+ok($$(dom, '.sec.dark .sgrid .si').length === 3, 'the safety points sit under the safety text');
 ok(/150\+/.test($(dom, '[data-platform-count]').textContent), 'landing counts the platforms from the catalog');
 ok(!$(dom, 'form[data-waitlist]') && !$(dom, '#pricing'), 'landing is simple: no waitlist form, no pricing block');
 {
