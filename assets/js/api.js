@@ -16,7 +16,7 @@
     if (/duplicate key|already exists/i.test(m)) m = 'That is already saved.';
     if (/invalid login credentials/i.test(m)) m = 'Email or password is not right. Try again, or reset your password.';
     else if (/email not confirmed/i.test(m)) m = 'Please confirm your email first. We sent you a link when you signed up.';
-    else if (/user already registered/i.test(m)) m = 'This email already has an account. Sign in, or reset your password.';
+    else if (/user already registered/i.test(m)) m = 'This email already has an account. Sign in, or reset your password below if you do not have one yet.';
     else if (/password should be at least|weak password/i.test(m)) m = 'Please choose a password of at least 8 characters.';
     else if (/same password|different from the old/i.test(m)) m = 'Please choose a password you have not used here before.';
     else if (/rate limit|too many/i.test(m)) m = 'Too many tries. Please wait a few minutes and try again.';
@@ -78,6 +78,9 @@
       signUp: async function (email, password, next) {
         var r = await sb.auth.signUp({ email: email, password: password, options: { emailRedirectTo: signInUrl(next) } });
         if (r.error) fail(clean(r.error));
+        // For an email that is already registered, Supabase sends no mail and returns a user with no identities.
+        var u = r.data && r.data.user;
+        if (u && Array.isArray(u.identities) && u.identities.length === 0) fail('This email already has an account. Sign in, or reset your password below if you do not have one yet.');
         return { confirm: !r.data.session };
       },
       signInWithPassword: function (email, password) {
@@ -228,7 +231,7 @@
           if (!validEmail(email)) fail('Please enter a valid email address.');
           if ((password || '').length < 8) fail('Please choose a password of at least 8 characters.');
           var u = d.users.find(function (x) { return x.email === email; });
-          if (u && u.password) fail('This email already has an account. Sign in, or reset your password.');
+          if (u && u.confirmed !== false) fail('This email already has an account. Sign in, or reset your password below if you do not have one yet.');
           if (!u) { u = { id: id(), email: email }; d.users.push(u); d.profiles[u.id] = { id: u.id, full_name: null, last_checkin_at: now() }; }
           u.password = password; u.confirmed = false;
           mail(d, email, 'Confirm your Afterstate account', signInUrl(next, { demo_login: email }));
