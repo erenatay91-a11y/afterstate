@@ -174,6 +174,7 @@
         busy(e.target, async function () { try { await api.removeContact(c.id); contactsView(); } catch (err) { say(m, errText(err)); } });
       } }));
       var lab = labels[c.status] || [c.status, ''];
+      if (c.status === 'invited' && !c.invite_sent_at) lab = ['Not emailed yet', 'warn'];
       nodes.push(el('div', { class: 'box', 'data-contact': c.email }, [
         el('div', { class: 'row between' }, [el('h2', { style: 'margin:0', text: c.name }), el('span', { class: 'status ' + lab[1], text: lab[0] })]),
         el('p', { class: 'small', style: 'margin:6px 0 0', text: c.email + (c.relationship ? ' · ' + c.relationship : '') }),

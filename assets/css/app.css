@@ -11,7 +11,7 @@
 .field>span{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--m)}
 .field input,.field textarea,.field select{min-height:48px;padding:10px 14px;border:1px solid var(--r);background:rgba(255,255,255,.5);font:inherit;font-size:18px;color:var(--ink)}
 .field textarea{min-height:120px;resize:vertical;font-size:17px}
-.letter{font-family:'JetBrains Mono',monospace !important;font-size:13px !important;line-height:1.7;min-height:260px !important}
+.letter{display:block;width:100%;box-sizing:border-box;font-family:'JetBrains Mono',monospace !important;font-size:13px !important;line-height:1.7;min-height:260px !important}
 .opts{display:flex;flex-direction:column;gap:6px;margin-top:12px}
 .opt{display:flex;gap:10px;align-items:center;font-size:19px;cursor:pointer}
 .opt input{accent-color:var(--a);width:18px;height:18px}

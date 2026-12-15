@@ -32,7 +32,7 @@ class LocalLoader extends ResourceLoader {
 }
 
 const errors = [];
-function open(url, store = {}) {
+function open(url, store = {}, demo = true) {
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => { if (!/Not implemented|Could not load link/.test(e.message)) errors.push(e.message); });
   vc.on('error', (e) => errors.push(String(e)));
@@ -41,6 +41,7 @@ function open(url, store = {}) {
     beforeParse(w) {
       Object.entries(store.local || {}).forEach(([k, v]) => w.localStorage.setItem(k, v));
       Object.entries(store.session || {}).forEach(([k, v]) => w.sessionStorage.setItem(k, v));
+      if (demo) w.sessionStorage.setItem('afterstate_demo', '1'); // the real config now has a key, so force demo mode
       w.scrollTo = () => {};
       w.confirm = () => true;
       w.prompt = () => 'DELETE';
@@ -264,17 +265,11 @@ ok(after.plan.length === 0 && after.contacts.length === 0 && after.requests.leng
 await sleep(300); // let the page finish signing out before closing it
 dom.window.close();
 
-// ------------------------------------------------------------------ production host without keys
-dom = open('https://afterstate.test/');
-const pf = await waitFor(() => $(dom, 'form[data-waitlist=hero]'), 'prod landing');
+// ------------------------------------------------------------------ production host with the real key
+dom = open('https://afterstate.test/', {}, false);
+await waitFor(() => $(dom, 'form[data-waitlist=hero]'), 'prod landing');
 await waitFor(() => $$(dom, '#platform-tabs button').length === 7, 'prod tabs');
-type(dom, pf.elements.email, 'x@example.com'); pf.elements.consent.checked = true; submit(dom, pf);
-await waitFor(() => /opens soon/.test(pf.querySelector('.msg').textContent), 'closed');
-ok(true, 'without the Supabase key the live site never pretends to save');
-dom.window.close();
-dom = open('https://afterstate.test/app/');
-await waitFor(() => /opens soon/.test(text(dom)), 'closed app');
-ok(true, 'without the key the app shows a waiting page');
+ok(dom.window.AfterstateApi.mode === 'supabase', 'with the anon key set, the live site talks to Supabase, not demo');
 dom.window.close();
 
 // ------------------------------------------------------------------ legal pages
