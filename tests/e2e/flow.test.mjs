@@ -131,6 +131,8 @@ dom.window.close();
 dom = open('http://localhost/platforms');
 await waitFor(() => $$(dom, '#p-list details').length === 40, 'most used list');
 ok($(dom, '#p-tabs button[data-cat=top]').getAttribute('aria-pressed') === 'true', 'platforms page opens on the 40 most used');
+ok($(dom, '.pbrowse > aside.pside #p-search') && $(dom, '.pside #p-tabs.cats') && $(dom, '.pbrowse > #p-list'), 'categories and search sit in a side column next to the list');
+ok($(dom, '#p-tabs button[data-cat=top] .cnt').textContent === '40' && $(dom, '#p-tabs button[data-cat=all] .cnt').textContent === String(dom.window.AFTERSTATE_PLATFORMS.length) && $(dom, '#p-tabs button[data-cat=crypto] .cnt').textContent === String(dom.window.AFTERSTATE_PLATFORMS.filter((p) => p.cat === 'crypto').length), 'each category shows its count');
 {
   const top = $$(dom, '#p-list details');
   const checked = top.filter((d) => d.querySelector('[data-checked]'));
@@ -231,7 +233,7 @@ ok($$(dom, '[data-platform]').length === 40 && $(dom, '.app .tabs button[data-ca
 }
 click(dom, $(dom, '.app .tabs button[data-cat=all]'));
 await waitFor(() => $$(dom, '[data-platform]').length > 140, 'all tab');
-ok($$(dom, '.app .tabs button').length === 18, 'plan shows every platform with category tabs');
+ok($$(dom, '.app .tabs button').length === 18 && $(dom, '.app .pbrowse .pside .tabs.cats') && $$(dom, '.app .tabs button .cnt').length === 18, 'plan shows every platform with a category list and counts');
 await addPlatform('instagram', 'delete', '@erentest', 'Please take it down.');
 await addPlatform('netflix', 'cancel', 'owner@example.com', '');
 ok(db(dump(dom)).plan.length === 2, 'two accounts saved in the plan');

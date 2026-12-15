@@ -10,13 +10,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=6.7">
+<link rel="stylesheet" href="/assets/css/site.css?v=6.8">
 </head>
 <body>
 <header class="nav">
 <div class="wrap ni">
 <a href="/" class="logo">Afterstate</a>
-<nav class="nl" aria-label="Main"><a href="/#solution">How it works</a><a href="/platforms" aria-current="page">Platforms</a><a href="/app/" data-signin>Sign in</a></nav>
+<nav class="nl" aria-label="Main"><a href="/#how">How it works</a><a href="/platforms" aria-current="page">Platforms</a><a href="/app/" data-signin>Sign in</a></nav>
 <a href="/app/#/signup" class="bp bs" data-start>Start your plan</a>
 </div>
 </header>
@@ -26,9 +26,13 @@
 <h1 class="h2l">What happens to each account<br><em>when you die.</em></h1>
 <p class="hs" style="margin-top:22px">Search a platform to see what it does, what you can choose and what your family will need. <span data-checked-count>40</span> platforms, the most used ones first, were checked on their own help pages, with the date and a link to the page.</p>
 <p class="note">Spoiler: none of them will hand over your password.</p>
-<input type="search" class="search" id="p-search" placeholder="Search, e.g. Netflix, Binance, Trendyol" aria-label="Search platforms">
-<div class="tabs" role="group" aria-label="Categories" id="p-tabs"></div>
+<div class="pbrowse">
+<aside class="pside">
+<input type="search" class="search" id="p-search" placeholder="Search, e.g. Netflix, Binance" aria-label="Search platforms">
+<div class="tabs cats" role="group" aria-label="Categories" id="p-tabs"></div>
+</aside>
 <div id="p-list" class="plist" aria-live="polite"></div>
+</div>
 <div style="margin-top:36px"><a href="/app/#/signup" class="bp" data-start>Start your plan →</a></div>
 </div>
 </main>
@@ -43,7 +47,7 @@
 <script src="/assets/vendor/supabase-js-2.120.0.js"></script>
 <script src="/assets/js/api.js"></script>
 <script src="/assets/js/landing.js"></script>
-<script src="/assets/js/logos.js?v=6.7"></script>
-<script src="/assets/js/platforms-page.js?v=6.7"></script>
+<script src="/assets/js/logos.js?v=6.8"></script>
+<script src="/assets/js/platforms-page.js?v=6.8"></script>
 </body>
 </html>

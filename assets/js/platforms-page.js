@@ -16,8 +16,9 @@
   }
   function drawTabs() {
     tabs.innerHTML = '';
-    [['top', 'Most used (' + window.AFTERSTATE_TOP.length + ')'], ['all', 'All']].concat(cats.map(function (c) { return [c.id, c.label]; })).forEach(function (t) {
-      tabs.appendChild(el('button', { type: 'button', class: 'tab', 'data-cat': t[0], 'aria-pressed': ui.cat === t[0] ? 'true' : 'false', text: t[1], onclick: function () { ui.cat = t[0]; drawTabs(); draw(); } }));
+    var n = function (id) { return all.filter(function (p) { return p.cat === id; }).length; };
+    [['top', 'Most used', window.AFTERSTATE_TOP.length], ['all', 'All', all.length]].concat(cats.map(function (c) { return [c.id, c.label, n(c.id)]; })).forEach(function (t) {
+      tabs.appendChild(el('button', { type: 'button', class: 'tab', 'data-cat': t[0], 'aria-pressed': ui.cat === t[0] ? 'true' : 'false', 'aria-label': t[1] + ', ' + t[2] + ' platforms', onclick: function () { ui.cat = t[0]; drawTabs(); draw(); } }, [el('span', { text: t[1] }), el('span', { class: 'cnt', text: String(t[2]) })]));
     });
   }
   function item(p) {
