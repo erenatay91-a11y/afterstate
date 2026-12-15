@@ -1,0 +1,15 @@
+// Public settings for the browser. Nothing here is secret: the anon key is meant to be public
+// and every table is protected by row level security.
+window.AFTERSTATE_CONFIG = {
+  supabaseUrl: 'https://vvpjdbepxyoieqsswrrg.supabase.co',
+  // Paste the "anon public" key from Supabase > Project Settings > API. Until then, forms say sign up opens soon.
+  supabaseAnonKey: '',
+  // Price shown on the site. Matches the price on the current live site until you decide otherwise.
+  price: '$99.99',
+  // Optional launch price for the first people on the waitlist, for example '$49'. Leave empty to hide it.
+  foundingPrice: '',
+  // Payment link from the payment provider. Only used when payments are switched on in the database.
+  checkoutUrl: '',
+  // Address people can write to. Shown in the footer and the legal pages once filled in.
+  contactEmail: ''
+};
