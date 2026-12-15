@@ -9,7 +9,7 @@ Bu dal canlı siteye dokunmaz. Aşağıdaki adımlar bitince PR birleştirilir v
 3. Project Settings > API: "anon public" anahtarını kopyala ve `assets/js/config.js` içindeki `supabaseAnonKey` alanına yapıştır. Bu anahtar herkese açık olacak şekilde tasarlandı, gizli değil. "service_role" anahtarını asla buraya koyma.
 4. Authentication > URL Configuration:
    * Site URL: `https://afterstate.xyz`
-   * Redirect URLs: `https://afterstate.xyz/app/**` ve Vercel önizleme adresin, örneğin `https://afterstate*.vercel.app/app/**`
+   * Redirect URLs: `https://afterstate.xyz/app/**` ve Vercel önizlemeleri için `https://project-cy2ci-*-erenatay91-a11ys-projects.vercel.app/app/**`
 5. Authentication > Emails > Templates: `supabase/templates/magic_link.html` içeriğini hem "Magic Link" hem "Confirm signup" şablonuna yapıştır. Konu: "Your Afterstate sign in link".
 
 ## 2. Mail (Resend, yaklaşık 10 dakika)
@@ -32,7 +32,7 @@ CLI istemezsen: Supabase > Edge Functions > Deploy a new function > Via Editor, 
 
 ## 3. Önizlemede dene
 
-1. PR açıkken Vercel bir önizleme adresi verir. Orada kendi mailinle giriş yap, plan kur, ikinci bir mail adresini güvendiğin kişi olarak ekle, daveti o adresten kabul et.
+1. Önizleme adresi: https://project-cy2ci-git-afterstate-pilot-v1-erenatay91-a11ys-projects.vercel.app . Anahtar girmeden önce sonuna `?demo=1` ekleyip her şeyi tarayıcında deneyebilirsin. Anahtarı girdikten sonra orada kendi mailinle giriş yap, plan kur, ikinci bir mail adresini güvendiğin kişi olarak ekle, daveti o adresten kabul et.
 2. Kendini inceleyici yap (SQL Editor, mailini yaz):
 
 ```sql
