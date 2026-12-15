@@ -75,3 +75,22 @@ update public.app_settings set payments_enabled = true;
 2. Authentication > Emails > Templates > **Reset Password**: konu `Reset your Afterstate password`, gövde `supabase/templates/reset_password.html`.
 3. Authentication > Sign In / Providers > **Email**: "Confirm email" açık kalsın; "Minimum password length" 8 olsun.
 4. Dönüş adresleri değişmedi (`/app/**` yeterli).
+
+## Sade site, tüm platformlar ve hayattayım kontrolü (PR: afterstate-v2-simple)
+
+Bu adımları PR'ı birleştirmeden önce yap. Sırası önemli: önce veritabanı, sonra fonksiyon, en son birleştirme.
+
+1. Supabase > SQL Editor > New query: `supabase/migrations/20261215120000_checkins_and_catalog.sql` dosyasının tamamını yapıştır, Run. "Success" görmelisin. İki kez çalışsa da zarar vermez. Eski kayıtlardaki birkaç seçenek adını da yenisine çevirir (Instagram "remove" → "delete", Google → Gmail).
+2. Gizli kelimeyi oluştur: kendin uzun, rastgele bir metin uydur (en az 32 karakter, örneğin bir şifre üreticisinden). Bunu kimseye, bana da gönderme.
+3. Supabase > Edge Functions > Secrets: Add new secret. Name: `CRON_SECRET`, Value: 2. adımdaki metin. Save.
+4. Supabase > Edge Functions > notify > Code: içeriğin tamamını sil, GitHub'daki bu daldan `supabase/functions/notify/index.ts` dosyasının tamamını yapıştır, Deploy.
+5. Supabase > Integrations > Cron (kapalıysa Enable) > Jobs > Create job:
+   * Name: `afterstate-daily-checkin`
+   * Schedule: `0 9 * * *` (her gün 09:00 UTC, yani İstanbul saatiyle 12:00)
+   * Type: Supabase Edge Function, Method: POST, Edge Function: `notify`
+   * HTTP Headers: yeni satır ekle, Name `x-cron-secret`, Value 2. adımdaki metin.
+   * Authorization satırı boşsa: Name `Authorization`, Value `Bearer ` ve ardından `assets/js/config.js` içindeki anon key.
+   * Create.
+6. PR'ı birleştir. Vercel yeni siteyi yayına alır.
+
+Nasıl çalışır: kullanıcı ne sıklıkla sorulacağını seçer (30, 60, 90 veya 180 gün, varsayılan 60) ve cevap için bekleme süresini (7, 14 veya 30 gün, varsayılan 14). Süre dolunca "Are you still there?" maili gider, bekleme süresinin yarısında bir hatırlatma daha. Bekleme süresi de biterse kabul etmiş güvenilir kişilere "iyi mi?" maili gider. Biri "They are OK" derse sayaç sıfırlanır. Giriş yapmak da sayacı sıfırlar. Sessizlik tek başına planı açmaz: ölüm bildirimi ve iki ayrı inceleyici hâlâ şart.

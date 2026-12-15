@@ -88,3 +88,16 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .legal h2{font-size:30px;margin:36px 0 10px}
 .legal p,.legal li{font-size:19px}
 .legal .todo{background:rgba(200,64,26,.1);padding:0 4px}
+.fg3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.ft .st-k{margin:0 0 8px}
+.search{display:block;width:100%;max-width:620px;min-height:52px;padding:0 16px;margin:clamp(22px,3vw,32px) 0 0;border:1px solid var(--r);background:rgba(255,255,255,.45);font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--ink)}
+.cath{font-size:clamp(24px,2.4vw,32px);margin:34px 0 12px}
+.cath em{font-style:italic}
+.plist{margin-top:8px}
+.pd{border:1px solid var(--r);margin-bottom:2px;background:rgba(255,255,255,.2)}
+.pd summary{cursor:pointer;padding:16px 20px;font-size:20px;list-style:none;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 14px}
+.pd summary::-webkit-details-marker{display:none}
+.pdb{padding:0 20px 18px}
+.pdb p{margin:0 0 10px}
+.pdb a{color:var(--a)}
+.badge.muted{color:var(--m);border-color:var(--r)}

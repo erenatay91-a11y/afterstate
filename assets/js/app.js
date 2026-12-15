@@ -45,7 +45,7 @@
   function drawNav(route) {
     nav.innerHTML = '';
     if (!state.user) return;
-    var items = [['plan', 'Plan'], ['contacts', 'Contacts'], ['message', 'Message'], ['preview', 'Preview'], ['trusted', 'Trusted by'], ['account', 'Account']];
+    var items = [['plan', 'Plan'], ['checkin', 'Check ins'], ['contacts', 'Contacts'], ['message', 'Message'], ['preview', 'Preview'], ['trusted', 'Trusted by'], ['account', 'Account']];
     if (state.admin) items.push(['admin', 'Review']);
     items.forEach(function (i) {
       nav.appendChild(el('a', { href: '#/' + i[0], text: i[1], 'aria-current': route === i[0] ? 'page' : null }));
@@ -54,6 +54,14 @@
   async function drawAlerts() {
     alerts.innerHTML = '';
     if (!state.user) return;
+    var pr = state.profile || {};
+    if (pr.contacts_alerted_at || pr.ok_confirmed_by) {
+      alerts.appendChild(el('div', { class: 'alert soft', role: 'status' }, [el('div', { class: 'wrap' }, [
+        el('span', { text: pr.contacts_alerted_at
+          ? 'Welcome back. We had asked your trusted contacts to check on you, because you did not answer our check ins. Signing in stopped that. You may want to tell them you are fine.'
+          : pr.ok_confirmed_by + ' told us you are OK after you missed our check ins. Signing in keeps it that way.' })
+      ])]));
+    }
     var reqs = (await api.requestsAboutMe()).filter(function (r) { return r.status === 'pending'; });
     reqs.forEach(function (r) {
       var b = el('button', { type: 'button', text: 'I am alive, cancel it', onclick: function () {
@@ -158,54 +166,192 @@
   // ---------------------------------------------------------------- owner: plan
   async function planView() {
     var items = await api.plan();
-    var byId = {}; items.forEach(function (i) { byId[i.platform_id] = i; });
-    var nodes = header('Your plan', h1('One wish', 'for each account.'), 'Tick the accounts you have and choose what should happen. Only choices the platform itself supports are offered. Never write a password here.');
-
+    var byId = {}; items.forEach(function (i) { byId[i.platform_id === 'google' ? 'gmail' : i.platform_id] = i; });
+    var CATS = window.AFTERSTATE_CATEGORIES;
+    var all = window.AFTERSTATE_PLATFORMS;
+    var ui = planView.ui || (planView.ui = { cat: items.length ? 'mine' : 'all', q: '' });
+    var nodes = header('Your plan', h1('One wish', 'for each account.'), 'Find your accounts by category or search, and choose what should happen to each. Only choices the platform supports are offered. Never write a password here.');
     if (!state.profile.full_name) nodes.push(nameBox());
-    nodes.push(el('p', { class: 'small', text: items.length + ' of ' + window.AFTERSTATE_PLATFORMS.length + ' accounts in your plan.' }));
 
-    window.AFTERSTATE_PLATFORMS.forEach(function (p) {
+    var count = el('p', { class: 'small', 'data-plan-count': '' });
+    function setCount() { count.textContent = Object.keys(byId).length + ' accounts in your plan · ' + all.length + ' platforms to choose from.'; }
+    setCount();
+    nodes.push(count);
+
+    var search = el('input', { type: 'search', class: 'search', placeholder: 'Search, e.g. Netflix, Binance, Trendyol', 'aria-label': 'Search platforms', value: ui.q });
+    var tabs = el('div', { class: 'tabs', role: 'group', 'aria-label': 'Categories' });
+    var list = el('div', { class: 'plist', 'aria-live': 'polite' });
+    nodes.push(search, tabs, list);
+
+    function inCat(p) {
+      if (ui.cat === 'all') return true;
+      if (ui.cat === 'mine') return !!byId[p.id];
+      return p.cat === ui.cat;
+    }
+    function customRows() {
+      return items.filter(function (i) { return window.AFTERSTATE_IS_CUSTOM(i.platform_id) && byId[i.platform_id]; })
+        .map(function (i) { return window.AFTERSTATE_PLATFORM(i.platform_id, i.custom_name); });
+    }
+    function drawTabs() {
+      tabs.innerHTML = '';
+      var mineN = Object.keys(byId).length;
+      [['all', 'All'], ['mine', 'In my plan (' + mineN + ')']].concat(CATS.map(function (c) { return [c.id, c.label]; })).forEach(function (t) {
+        tabs.appendChild(el('button', { type: 'button', class: 'tab', 'data-cat': t[0], 'aria-pressed': ui.cat === t[0] ? 'true' : 'false', text: t[1], onclick: function () { ui.cat = t[0]; drawTabs(); drawList(); } }));
+      });
+    }
+    function drawList() {
+      list.innerHTML = '';
+      var shown = all.concat(customRows()).filter(function (p) { return (ui.q ? true : inCat(p)) && window.AFTERSTATE_MATCH(p, ui.q); });
+      if (ui.q) list.appendChild(el('p', { class: 'small', text: shown.length + ' found for “' + ui.q + '”.' }));
+      CATS.forEach(function (c) {
+        var group = shown.filter(function (p) { return p.cat === c.id; });
+        if (!group.length) return;
+        if (ui.cat === 'all' || ui.cat === 'mine' || ui.q) list.appendChild(el('h3', { class: 'cath', text: c.label }));
+        group.forEach(function (p) { list.appendChild(platformBox(p)); });
+      });
+      if (!shown.length && ui.cat === 'mine' && !ui.q) list.appendChild(el('p', { class: 'small', text: 'Nothing in your plan yet. Pick a category above or search.' }));
+      list.appendChild(customBox(ui.q));
+    }
+    search.addEventListener('input', function () { ui.q = search.value; drawList(); });
+
+    function platformBox(p) {
       var saved = byId[p.id];
       var box = el('div', { class: 'box' + (saved ? ' on' : ''), 'data-platform': p.id });
-      var have = el('input', { type: 'checkbox', checked: !!saved, 'aria-label': 'I have a ' + p.name + ' account' });
+      var have = el('input', { type: 'checkbox', checked: !!saved, 'aria-label': 'I have ' + p.name });
       var bodyWrap = el('div', { hidden: !saved });
       var opts = el('div', { class: 'opts', role: 'radiogroup', 'aria-label': 'What should happen to ' + p.name });
-      p.outcomes.forEach(function (o, i) {
-        opts.appendChild(el('label', { class: 'opt' }, [el('input', { type: 'radio', name: 'o_' + p.id, value: o.id, checked: saved ? saved.outcome === o.id : i === 0 }), o.label]));
+      p.outcomes.forEach(function (oid, i) {
+        var o = window.AFTERSTATE_OUTCOME(oid);
+        opts.appendChild(el('label', { class: 'opt' }, [el('input', { type: 'radio', name: 'o_' + p.id, value: oid, checked: saved ? window.AFTERSTATE_OUTCOME_FOR(p, saved.outcome) === oid : i === 0 }), o.label]));
       });
       var hint = el('input', { type: 'text', maxlength: '120', value: saved ? saved.account_hint || '' : '', placeholder: 'e.g. the email or username on the account' });
-      var note = el('textarea', { maxlength: '1000', placeholder: 'Anything your family should know. Never a password.' });
+      var note = el('textarea', { maxlength: '1000', placeholder: p.cat === 'crypto' ? 'Where your family can find the wallet or device. Never the recovery phrase.' : 'Anything your family should know. Never a password.' });
       note.value = saved ? saved.note || '' : '';
       var m = msgEl();
       var saveBtn = el('button', { type: 'button', class: 'bp bs', text: 'Save' });
       saveBtn.addEventListener('click', function () {
         var outcome = (opts.querySelector('input:checked') || {}).value;
-        if (/\b(password|passcode|pin|şifre|parola)\b/i.test(note.value + ' ' + hint.value) &&
-          !confirm('This looks like it may mention a password or PIN. Never store those here. Save anyway?')) return;
+        var text = note.value + ' ' + hint.value;
+        var risky = /\b(password|passcode|pin|şifre|parola|seed|recovery phrase|mnemonic)\b/i.test(text) ||
+          (p.cat === 'crypto' && /(\b[a-z]{3,8}\b[\s,]+){11,}/i.test(note.value));
+        if (risky && !confirm('This may contain a password, PIN or recovery phrase. Never store those here. Save anyway?')) return;
         busy(saveBtn, async function () {
-          try { await api.savePlanItem({ platform_id: p.id, outcome: outcome, account_hint: hint.value.trim(), note: note.value.trim() }); box.classList.add('on'); say(m, 'Saved.', true); }
-          catch (err) { say(m, errText(err)); }
+          try {
+            var row = { platform_id: p.id, outcome: outcome, account_hint: hint.value.trim(), note: note.value.trim() };
+            if (p.custom) row.custom_name = p.name;
+            await api.savePlanItem(row);
+            byId[p.id] = Object.assign(byId[p.id] || {}, row);
+            box.classList.add('on'); say(m, 'Saved.', true); setCount(); drawTabs();
+          } catch (err) { say(m, errText(err)); }
         });
       });
       have.addEventListener('change', function () {
         bodyWrap.hidden = !have.checked;
-        if (!have.checked && box.classList.contains('on')) {
-          api.removePlanItem(p.id).then(function () { box.classList.remove('on'); say(m, 'Removed from your plan.', true); }).catch(function (err) { say(m, errText(err)); });
+        if (!have.checked && byId[p.id]) {
+          api.removePlanItem(p.id).then(function () {
+            delete byId[p.id]; items = items.filter(function (i) { return i.platform_id !== p.id; });
+            box.classList.remove('on'); say(m, 'Removed from your plan.', true); setCount(); drawTabs();
+          }).catch(function (err) { say(m, errText(err)); });
         }
       });
+      var badge = p.checked ? el('span', { class: 'status ok', text: 'Rules checked' }) : el('span', { class: 'status', text: p.custom ? 'Added by you' : 'Not checked yet' });
       bodyWrap.appendChild(el('p', { class: 'small', style: 'margin:12px 0 0', text: p.does }));
       bodyWrap.appendChild(opts);
       bodyWrap.appendChild(field('Which account (optional)', hint));
-      bodyWrap.appendChild(field('Note for your family (optional)', note));
+      bodyWrap.appendChild(field(p.cat === 'crypto' ? 'Where to find it (optional)' : 'Note for your family (optional)', note));
       if (p.actNow) bodyWrap.appendChild(el('p', { class: 'tip' }, ['Do this now: ' + p.actNow + ' ', p.actNowLink ? el('a', { href: p.actNowLink, target: '_blank', rel: 'noopener', text: 'How ↗' }) : null]));
       bodyWrap.appendChild(el('div', { class: 'row', style: 'margin-top:16px' }, [saveBtn]));
       bodyWrap.appendChild(m);
-      box.appendChild(el('label', { class: 'row between', style: 'cursor:pointer' }, [el('h2', { style: 'margin:0', text: p.name }), el('span', { class: 'row' }, [have, el('span', { class: 'mono', style: 'font-size:12px', text: 'I have this' })])]));
+      box.appendChild(el('label', { class: 'row between', style: 'cursor:pointer' }, [
+        el('span', { class: 'row' }, [el('h2', { style: 'margin:0', text: p.name }), badge]),
+        el('span', { class: 'row' }, [have, el('span', { class: 'mono', style: 'font-size:12px', text: 'I have this' })])
+      ]));
       box.appendChild(bodyWrap);
-      nodes.push(box);
-    });
-    nodes.push(el('div', { class: 'row', style: 'margin-top:24px' }, [el('a', { class: 'bp', href: '#/contacts', text: 'Next: trusted contacts →' })]));
+      return box;
+    }
+
+    function customBox(q) {
+      var name = el('input', { type: 'text', maxlength: '80', placeholder: 'e.g. a forum, a local shop, a game', value: q || '' });
+      var m = msgEl();
+      var b = el('button', { type: 'submit', class: 'bl', text: 'Add to my plan' });
+      return el('form', { class: 'box', 'data-custom-form': '', onsubmit: function (e) {
+        e.preventDefault();
+        var n = name.value.trim();
+        if (n.length < 2) return say(m, 'Please write the name of the account.');
+        busy(b, async function () {
+          try {
+            var pid = 'custom_' + Math.random().toString(36).slice(2, 10);
+            await api.savePlanItem({ platform_id: pid, outcome: 'close', custom_name: n });
+            var row = { platform_id: pid, outcome: 'close', custom_name: n };
+            items.push(row); byId[pid] = row;
+            ui.q = ''; search.value = ''; ui.cat = 'mine';
+            setCount(); drawTabs(); drawList();
+          } catch (err) { say(m, errText(err)); }
+        });
+      } }, [el('h2', { style: 'margin:0', text: 'Not on the list?' }),
+        el('p', { class: 'small', style: 'margin:6px 0 0', text: 'Add any account yourself. Your family gets the same letter and document list for it.' }),
+        field('Name of the account', name), el('div', { class: 'row', style: 'margin-top:14px' }, [b]), m]);
+    }
+
+    drawTabs(); drawList();
+    nodes.push(el('div', { class: 'row', style: 'margin-top:24px' }, [el('a', { class: 'bp', href: '#/checkin', text: 'Next: check ins →' })]));
     render(nodes, 'Your plan');
+  }
+
+  // ---------------------------------------------------------------- owner: check ins
+  var PERIODS = [[30, 'Every 30 days'], [60, 'Every 60 days'], [90, 'Every 90 days'], [180, 'Every 6 months']];
+  var GRACE = [[7, '7 days'], [14, '14 days'], [30, '30 days']];
+  async function checkinView() {
+    state.profile = await api.profile();
+    var p = state.profile;
+    var list = await api.contacts();
+    var accepted = list.filter(function (c) { return c.status === 'accepted'; });
+    var day = 864e5;
+    var next = new Date(Date.parse(p.last_checkin_at) + p.checkin_days * day);
+    var nodes = header('Check ins', h1('Are you', 'still here?'), 'Every few weeks we email you one question. One click answers it. If you go quiet, we ask your trusted contacts whether you are OK. Silence alone never opens your plan.');
+
+    var m = msgEl();
+    var here = el('button', { type: 'button', class: 'bp', text: 'I’m still here', onclick: function () {
+      busy(here, async function () { try { await api.checkin(); await checkinView(); } catch (err) { say(m, errText(err)); } });
+    } });
+    nodes.push(el('div', { class: 'box on', 'data-checkin-status': '' }, [
+      el('div', { class: 'row between' }, [el('h2', { style: 'margin:0', text: 'You’re checked in' }), el('span', { class: 'status ok', text: 'Active' })]),
+      el('p', { class: 'small', style: 'margin:8px 0 0', text: 'Last check in: ' + date(p.last_checkin_at) + '. Next question: ' + date(next) + '. Signing in also counts.' }),
+      p.ok_confirmed_by ? el('p', { class: 'small', style: 'margin:8px 0 0', text: p.ok_confirmed_by + ' told us you are OK.' }) : null,
+      el('div', { class: 'row', style: 'margin-top:14px' }, [here]), m
+    ]));
+
+    if (!accepted.length) nodes.push(el('p', { class: 'tip', text: 'Nobody has accepted your invitation yet, so there is nobody to ask if you go quiet. Add a trusted contact and ask them to accept.' }));
+
+    var per = el('select', { 'aria-label': 'How often' });
+    PERIODS.forEach(function (o) { per.appendChild(el('option', { value: String(o[0]), text: o[1] })); });
+    per.value = String(p.checkin_days);
+    var gr = el('select', { 'aria-label': 'How long to wait' });
+    GRACE.forEach(function (o) { gr.appendChild(el('option', { value: String(o[0]), text: o[1] })); });
+    gr.value = String(p.grace_days);
+    var sm = msgEl();
+    var sb = el('button', { type: 'submit', class: 'bp bs', text: 'Save' });
+    nodes.push(el('form', { class: 'box', 'data-checkin-form': '', onsubmit: function (e) {
+      e.preventDefault();
+      busy(sb, async function () {
+        try { await api.saveCheckinSettings(Number(per.value), Number(gr.value)); say(sm, 'Saved.', true); }
+        catch (err) { say(sm, errText(err)); }
+      });
+    } }, [el('h2', { style: 'margin:0', text: 'How often should we ask?' }),
+      field('Ask me', per), field('If I don’t answer, wait this long before asking my contacts', gr),
+      el('div', { class: 'row', style: 'margin-top:14px' }, [sb]), sm]));
+
+    nodes.push(el('div', { class: 'box' }, [
+      el('h2', { text: 'What happens if you go quiet' }),
+      el('ol', { class: 'flowlist' }, [
+        el('li', { text: 'We email you: “Are you still there?” One click on “I’m still here” is enough.' }),
+        el('li', { text: 'No answer? We remind you again halfway through the waiting time.' }),
+        el('li', { text: 'Still nothing at the end of it? We email your trusted contacts: “We haven’t heard from you know who. Are they OK?” They see nothing of your plan.' }),
+        el('li', { text: 'If you are fine, one of them presses “They are OK” and we start again. If you have died, they report it.' }),
+        el('li', { text: 'You are emailed first and can cancel. Then two separate reviewers check the death record and the contact. Only then does your plan open.' })
+      ])
+    ]));
+    render(nodes, 'Check ins');
   }
 
   function nameBox() {
@@ -296,32 +442,48 @@
     if (data.message) nodes.push(el('div', { class: 'box' }, [el('p', { class: 'lbl', text: 'Their message' }), el('p', { class: 'final', text: data.message })]));
     if (!data.items.length) nodes.push(el('p', { class: 'small', text: 'No accounts in this plan yet.' }));
     data.items.forEach(function (it) {
-      var p = window.AFTERSTATE_PLATFORM(it.platform_id);
+      var p = window.AFTERSTATE_PLATFORM(it.platform_id, it.custom_name);
       if (!p) return;
-      var o = p.outcomes.find(function (x) { return x.id === it.outcome; }) || p.outcomes[0];
+      var oid = window.AFTERSTATE_OUTCOME_FOR(p, it.outcome);
+      var o = window.AFTERSTATE_OUTCOME(oid);
+      var head = [
+        el('div', { class: 'row between' }, [el('h2', { style: 'margin:0', text: p.name }), el('span', { class: 'status warn', text: o.label })]),
+        it.account_hint ? el('p', { class: 'small', style: 'margin:8px 0 0', text: 'Account: ' + it.account_hint }) : null,
+        it.note ? el('p', { style: 'margin:10px 0 0;font-style:italic', text: '“' + it.note + '”' }) : null,
+        el('p', { class: 'small', style: 'margin:10px 0 0', text: p.does })
+      ];
+      if (o.noLetter) {
+        var tail = oid === 'wallet'
+          ? 'There is no form for this. Use their note to find the wallet or device. Nobody from a company will ever ask you for the recovery phrase: anyone who does is a scammer.'
+          : 'They asked to leave this account as it is. There is nothing to send.';
+        nodes.push(el('div', { class: 'box on', 'data-handover': p.id }, head.concat([el('p', { class: 'tip', text: tail })])));
+        return;
+      }
       var key = 'afterstate_done_' + (opts.ownerId || 'preview') + '_' + p.id;
       var docs = el('ul', { class: 'docs' });
-      window.AFTERSTATE_NEEDS(p.id, o.id).forEach(function (d, i) {
+      window.AFTERSTATE_NEEDS(p.id, oid, it.custom_name).forEach(function (d, i) {
         var k = key + '_' + i;
         var cb = el('input', { type: 'checkbox', checked: localStorage.getItem(k) === '1', onchange: function () { localStorage.setItem(k, cb.checked ? '1' : '0'); } });
         docs.appendChild(el('li', {}, [cb, el('span', { text: d })]));
       });
       var letter = el('textarea', { class: 'letter', readonly: true, 'aria-label': 'Request letter for ' + p.name });
-      letter.value = window.AFTERSTATE_LETTER({ platformId: p.id, outcome: o.id, ownerName: data.ownerName, accountHint: it.account_hint, contactName: opts.contactName, relationship: opts.relationship });
+      letter.value = window.AFTERSTATE_LETTER({ platformId: p.id, customName: it.custom_name, outcome: oid, ownerName: data.ownerName, accountHint: it.account_hint, contactName: opts.contactName, relationship: opts.relationship });
       var cm = msgEl();
       var copy = el('button', { type: 'button', class: 'bl', text: 'Copy letter', onclick: function () {
         (navigator.clipboard ? navigator.clipboard.writeText(letter.value) : Promise.reject()).then(function () { say(cm, 'Copied.', true); }, function () { letter.select(); say(cm, 'Select all and copy.', true); });
       } });
-      nodes.push(el('div', { class: 'box on', 'data-handover': p.id }, [
-        el('div', { class: 'row between' }, [el('h2', { style: 'margin:0', text: p.name }), el('span', { class: 'status warn', text: o.label })]),
-        it.account_hint ? el('p', { class: 'small', style: 'margin:8px 0 0', text: 'Account: ' + it.account_hint }) : null,
-        it.note ? el('p', { style: 'margin:10px 0 0;font-style:italic', text: '“' + it.note + '”' }) : null,
-        el('p', { class: 'small', style: 'margin:10px 0 0', text: p.does }),
+      var form = window.AFTERSTATE_FORM(p, oid);
+      var actions = [copy, form ? el('a', { class: 'bp bs', href: form, target: '_blank', rel: 'noopener', text: 'Open ' + p.name + '’s page ↗' }) : null];
+      var where = form ? '2. Send this letter with the form' : '2. Send this letter to ' + p.name + '’s support';
+      var source = p.checked
+        ? 'Rules checked against ' + p.source + ' on ' + p.verified + '. If the form asks for something else, follow the form.'
+        : 'We have not checked ' + p.name + '’s own rules yet. Search for “' + p.name + ' deceased account” on its official site, and follow what it asks.';
+      nodes.push(el('div', { class: 'box on', 'data-handover': p.id }, head.concat([
         el('p', { class: 'lbl', style: 'margin-top:18px', text: '1. Gather these documents' }), docs,
-        el('p', { class: 'lbl', style: 'margin-top:18px', text: '2. Send this letter with the form' }), letter,
-        el('div', { class: 'row', style: 'margin-top:10px' }, [copy, el('a', { class: 'bp bs', href: o.form, target: '_blank', rel: 'noopener', text: 'Open ' + p.name + '’s form ↗' })]), cm,
-        el('p', { class: 'note', text: 'Rules checked against ' + p.source + ' on ' + p.verified + '. If the form asks for something else, follow the form.' })
-      ]));
+        el('p', { class: 'lbl', style: 'margin-top:18px', text: where }), letter,
+        el('div', { class: 'row', style: 'margin-top:10px' }, actions), cm,
+        el('p', { class: 'note', text: source })
+      ])));
     });
     return nodes;
   }
@@ -360,14 +522,17 @@
   async function trustedView() {
     var list = await api.invitesForMe();
     var mine = await api.myRequests();
+    var asked = await api.contactAlerts();
     var nodes = header('Trusted by', h1('People who', 'trust you.'), 'You see their plan only after their death is verified.');
     if (!list.length) nodes.push(el('p', { class: 'small', text: 'Nobody has named you as a trusted contact yet.' }));
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
-      var box = el('div', { class: 'box', 'data-owner': c.owner_name || '' }, [el('div', { class: 'row between' }, [el('h2', { style: 'margin:0', text: c.owner_name || 'Unnamed plan' }), el('span', { class: 'status ' + (c.status === 'accepted' ? 'ok' : 'warn'), text: c.status === 'accepted' ? 'You accepted' : 'Waiting for you' })])]);
+      var alert = c.status === 'accepted' && asked.filter(function (a) { return a.owner_id === c.owner_id; })[0];
+      var box = el('div', { class: 'box' + (alert ? ' on' : ''), 'data-owner': c.owner_name || '' }, [el('div', { class: 'row between' }, [el('h2', { style: 'margin:0', text: c.owner_name || 'Unnamed plan' }), el('span', { class: 'status ' + (alert ? 'warn' : c.status === 'accepted' ? 'ok' : 'warn'), text: alert ? 'Gone quiet' : c.status === 'accepted' ? 'You accepted' : 'Waiting for you' })])]);
       if (c.status === 'invited') {
         box.appendChild(el('div', { class: 'row', style: 'margin-top:12px' }, [el('a', { class: 'bp bs', href: '#/invite/' + c.invite_token, text: 'Open invitation' })]));
       } else {
+        if (alert) box.appendChild(okBox(c, alert));
         var released = await api.released(c.owner_id);
         var req = mine.filter(function (r) { return r.owner_id === c.owner_id; })[0];
         if (released) box.appendChild(el('div', { class: 'row', style: 'margin-top:12px' }, [el('a', { class: 'bp bs', href: '#/handover/' + c.owner_id, text: 'Open their plan' })]));
@@ -377,6 +542,20 @@
       nodes.push(box);
     }
     render(nodes, 'Trusted by');
+  }
+
+  function okBox(c, a) {
+    var who = c.owner_name || 'They';
+    var m = msgEl();
+    var b = el('button', { type: 'button', class: 'bp bs', text: 'They are OK', 'data-ok': '' });
+    b.addEventListener('click', function () {
+      busy(b, async function () { try { await api.contactConfirmsOk(c.owner_id); trustedView(); } catch (err) { say(m, errText(err)); } });
+    });
+    return el('div', { style: 'margin-top:12px' }, [
+      el('p', { style: 'margin:0', text: who + ' has not answered our check ins since ' + date(a.last_checkin_at) + '. Could you check on them?' }),
+      el('p', { class: 'small', style: 'margin:6px 0 0', text: 'If they are fine, press the button, or ask them to sign in. Nothing of their plan is shared with you now.' }),
+      el('div', { class: 'row', style: 'margin-top:12px' }, [b]), m
+    ]);
   }
 
   function reportBox(c, lastReq) {
@@ -474,6 +653,8 @@
       el('button', { type: 'button', text: 'Verification: ' + (s.verification_enabled ? 'on' : 'off'), onclick: function () { api.demo.settings({ verification_enabled: !s.verification_enabled }); boot(); } }),
       el('button', { type: 'button', text: 'Payments: ' + (s.payments_enabled ? 'on' : 'off'), onclick: function () { api.demo.settings({ payments_enabled: !s.payments_enabled }); boot(); } }),
       state.user ? el('button', { type: 'button', text: 'Make me a reviewer', onclick: function () { api.demo.makeMeAdmin(); boot(); } }) : null,
+      el('button', { type: 'button', text: '+30 days, daily check', 'data-skip': '30', onclick: function () { api.demo.skipDays(30); api.demo.runDaily(); route(); } }),
+      el('button', { type: 'button', text: '+7 days, daily check', 'data-skip': '7', onclick: function () { api.demo.skipDays(7); api.demo.runDaily(); route(); } }),
       el('button', { type: 'button', text: 'Reset', onclick: function () { api.demo.reset(); location.href = '/app/?demo=1'; } })
     ]));
     box.appendChild(el('p', { style: 'margin:10px 0 4px', text: 'Sent emails' }));
@@ -502,9 +683,12 @@
     drawNav(name);
     if (!state.user) return name === 'invite'
       ? signInView('/' + h, 'Use the email address the invitation was sent to. New to Afterstate? Create an account first.', 'signup')
+      : name === 'signup' ? signInView(null, null, 'signup')
       : signInView(h ? '/' + h : null, null);
     try {
       if (name === 'plan') await planView();
+      else if (name === 'checkin') await checkinView();
+      else if (name === 'signup') go('plan');
       else if (name === 'contacts') await contactsView();
       else if (name === 'message') await messageView();
       else if (name === 'preview') await previewView();
@@ -541,7 +725,7 @@
   }
 
   if (api.mode === 'closed') {
-    render(header('Afterstate', h1('Sign up', 'opens soon.'), 'The invite only pilot starts in 2027. Join the waitlist on the home page.').concat([el('a', { class: 'bp', href: '/#top', text: 'Join the waitlist →' })]), 'Soon');
+    render(header('Afterstate', h1('Sign up', 'opens soon.'), 'Please come back in a little while.').concat([el('a', { class: 'bp', href: '/', text: 'Back to the home page' })]), 'Soon');
     return;
   }
   window.addEventListener('hashchange', route);

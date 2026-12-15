@@ -40,3 +40,9 @@
 .form.auth .field{margin:0 0 4px;max-width:none}
 .form.auth .field input{flex:none;width:100%;box-sizing:border-box}
 .form.auth .bp{align-self:flex-start}
+.app .tabs{margin-top:16px}
+.app .search{margin-top:18px}
+.flowlist{margin:6px 0 0;padding-left:22px;font-size:19px;line-height:1.55}
+.flowlist li{margin-bottom:8px}
+.alert.soft{background:#0e0e0e}
+.field select{appearance:auto}
