@@ -32,8 +32,8 @@ function layout(title: string, paragraphs: string[], button?: { href: string; la
 <p style="font-style:italic;color:#c8401a;font-size:30px;margin:0 0 28px">Afterstate</p>
 <h1 style="font-weight:400;font-size:28px;line-height:1.2;margin:0 0 18px">${esc(title)}</h1>
 ${paragraphs.map((p) => `<p style="font-size:17px;line-height:1.6;margin:0 0 14px">${p}</p>`).join('')}
-${button ? `<p style="margin:26px 0"><a href="${esc(button.href)}" style="background:#c8401a;color:#f5f0e8;text-decoration:none;font-family:monospace;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 22px;display:inline-block">${esc(button.label)}</a></p>` : ''}
-<p style="font-family:monospace;font-size:12px;color:#8a8070;margin-top:32px">Afterstate never asks for passwords. If you did not expect this email, you can ignore it.</p>
+${button ? `<p style="margin:26px 0"><a href="${esc(button.href)}" style="background:#c8401a;color:#f5f0e8;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 22px;display:inline-block">${esc(button.label)}</a></p>` : ''}
+<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#8a8070;margin-top:32px">Afterstate never asks for passwords. If you did not expect this email, you can ignore it.</p>
 </div></body></html>`;
 }
 

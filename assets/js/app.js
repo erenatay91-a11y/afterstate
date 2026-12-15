@@ -294,7 +294,7 @@
     var nodes = header('Your plan', h1('One wish', 'for each account.'), 'Find your accounts by category or search, and choose what should happen to each. Only choices the platform supports are offered. Never write a password here.');
     if (setupView.done) { nodes.push(el('p', { class: 'msg ok', 'data-setup-done': '', text: setupView.done })); setupView.done = null; }
     if (!state.profile.full_name) nodes.push(nameBox());
-    if (!items.length) nodes.push(el('p', { class: 'tip', 'data-setup-link': '' }, ['New here? ', el('a', { href: '#/setup', text: 'Start the 3 minute setup' }), ' and come back to fine tune.']));
+    if (!items.length) nodes.push(el('p', { class: 'tip', 'data-setup-link': '' }, ['Your accounts don’t know your wishes yet. ', el('a', { href: '#/setup', text: 'Start the 3 minute setup' }), ' and come back to fine tune.']));
 
     var count = el('p', { class: 'small', 'data-plan-count': '' });
     function setCount() { count.textContent = Object.keys(byId).length + ' accounts in your plan · ' + all.length + ' platforms to choose from.'; }
@@ -333,7 +333,7 @@
         if (ui.cat === 'all' || ui.cat === 'mine' || ui.cat === 'top' || ui.q) list.appendChild(el('h3', { class: 'cath', text: c.label }));
         group.forEach(function (p) { list.appendChild(platformBox(p)); });
       });
-      if (!shown.length && ui.cat === 'mine' && !ui.q) list.appendChild(el('p', { class: 'small', text: 'Nothing in your plan yet. Pick a category above or search.' }));
+      if (!shown.length && ui.cat === 'mine' && !ui.q) list.appendChild(el('p', { class: 'small', text: 'Nothing in your plan yet, so your accounts are making it up as they go. Pick a category above or search.' }));
       list.appendChild(customBox(ui.q));
     }
     search.addEventListener('input', function () { ui.q = search.value; drawList(); });
@@ -521,7 +521,7 @@
         actions, m
       ]));
     });
-    if (!list.length) nodes.push(el('p', { class: 'small', text: 'No trusted contacts yet. Most people pick one or two family members.' }));
+    if (!list.length) nodes.push(el('p', { class: 'small', text: 'No trusted contacts yet. Most people pick one or two family members, ideally ones who read their email.' }));
 
     var name = el('input', { type: 'text', maxlength: '120', required: true });
     var email = el('input', { type: 'email', maxlength: '254', required: true, autocomplete: 'off' });

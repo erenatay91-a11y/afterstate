@@ -124,3 +124,6 @@ Bu PR için SQL yok. Birleştirmeden önce tek adım:
 Ne değişti:
 * En çok kullanılan 40 platform "Most used" sekmesinde ilk sırada. 36'sı resmi yardım sayfasından kontrol edildi; her birinde son kontrol tarihi ve resmi sayfa linki görünür. WhatsApp ve TikTok'un kendi sayfaları buradan açılamadığı için, banka ve kredi kartı da tek bir resmi kaynağı olmadığı için "Not checked yet" olarak kaldı. Toplam kontrol edilmiş platform sayısı 40.
 * Yeni üye ilk girişte 3 adımlık kurulum görür: ana hesaplarını seçer, bir güvenilir kişi ekler, kontrol sıklığını seçer. İstediği an atlayabilir. Planında hesap ya da güvenilir kişisi olan biri bu ekranı görmez.
+* Küçük yazılar, etiketler, butonlar ve formlar daktilo yazısından (JetBrains Mono) sade Inter'e geçti. Başlıklar, kırmızı italik logo, renkler ve görseller aynı. Eski görünümü karşılaştırmak için adresin sonuna `?font=old` ekle; geri dönmek için `?font=new`.
+* Ana başlık sakin kaldı; alt başlıklara, boş ekranlara ve küçük notlara hafif esprili cümleler eklendi. Güvenilir kişi mailleri, kontrol mailleri, ölüm bildirimi ve teslim ekranları ciddi kaldı.
+* Maillerdeki buton ve alt not da sade yazı tipine geçti. notify kodunu zaten yeniden yapıştıracaksın. Supabase'deki 3 mail şablonunu (`supabase/templates`) yeniden yapıştırmak isteğe bağlı, yapıştırmazsan eski yazı tipiyle gitmeye devam eder.
