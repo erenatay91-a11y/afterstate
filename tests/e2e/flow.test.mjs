@@ -336,6 +336,16 @@ dom.window.close();
   type(pd, f.elements.password, 'link only pass'); submit(pd, f);
   await waitFor(() => /Saved/.test(f.querySelector('.msg').textContent), 'account password saved');
   ok(true, 'email link member sets a password from Account');
+  pstore = as(dump(pd), null); pd.window.close();
+
+  // signing up again with an email that already has an account says so, instead of promising a mail
+  pd = open('http://localhost/app/', pstore);
+  await waitFor(() => $(pd, 'button[data-mode=signup]'), 'signup link');
+  click(pd, $(pd, 'button[data-mode=signup]'));
+  f = await waitFor(() => $(pd, 'main form[data-auth=signup]'), 'signup form again');
+  type(pd, f.elements.email, 'linkonly@example.com'); type(pd, f.elements.password, 'another pass 3'); submit(pd, f);
+  await waitFor(() => /already has an account/.test(f.querySelector('.msg').textContent), 'existing account notice');
+  ok($(pd, 'button[data-mode=forgot]'), 'existing email on sign up is told to sign in or reset, with the reset link shown');
   pd.window.close();
 }
 

@@ -122,10 +122,11 @@
     var t = titles[mode];
     var links = el('div', { class: 'authlinks' }, mode === 'signin' ? [
       switchLink('New here? Create an account', 'signup', next, note),
-      switchLink('Forgot your password?', 'forgot', next, note),
+      switchLink('Forgot your password, or never set one?', 'forgot', next, note),
       switchLink('Email me a sign in link instead', 'link', next, note)
     ] : mode === 'signup' ? [
-      switchLink('Already have an account? Sign in', 'signin', next, note)
+      switchLink('Already have an account? Sign in', 'signin', next, note),
+      switchLink('Forgot your password, or never set one?', 'forgot', next, note)
     ] : [
       switchLink('Back to sign in', 'signin', next, note)
     ]);
