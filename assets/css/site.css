@@ -264,3 +264,7 @@ body{overflow-x:clip}
 .hero-tree{padding:0 0 30px}
 .hero-tree + .sec{padding-top:30px}
 }
+
+/* build 7.1: horizon mark beside the wordmark */
+.logo{display:inline-flex;align-items:center;gap:.22em}
+.logo-mark{display:block;height:.62em;width:auto;flex-shrink:0;transform:translateY(.04em)}

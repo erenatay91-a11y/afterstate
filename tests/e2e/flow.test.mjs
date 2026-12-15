@@ -113,6 +113,14 @@ await waitFor(() => $(dom, '.hero a[data-start]').getAttribute('href') === '/app
 ok(true, 'landing has one main button that opens sign up');
 ok($$(dom, '#problem .pi').length === 3, 'landing states the problem in three points');
 {
+  const pages = ['index.html', 'platforms.html', 'alive.html', 'privacy.html', 'terms.html', 'kvkk.html', 'app/index.html'];
+  ok(pages.every((f) => { const h = fs.readFileSync(path.join(ROOT, f), 'utf8'); return h.includes('href="/assets/brand/favicon.svg"') && h.includes('rel="apple-touch-icon"') && h.includes('class="logo"><img class="logo-mark" src="/assets/brand/afterstate-mark-tight.svg"'); }),
+    'every page has the horizon tab icon and shows the mark beside the wordmark');
+  ok(['favicon.ico', 'assets/brand/favicon.svg', 'assets/brand/afterstate-mark.svg', 'assets/brand/afterstate-mark-dark.svg', 'assets/brand/apple-touch-icon.png', 'assets/brand/afterstate-profile-dark-1000.png', 'assets/brand/afterstate-profile-light-1000.png'].every((f) => fs.existsSync(path.join(ROOT, f))),
+    'brand files are in place: icons, light and dark marks, profile pictures');
+  ok($(dom, '.nav .logo').textContent.trim() === 'Afterstate', 'the wordmark text is unchanged');
+}
+{
   const mb = await waitFor(() => $(dom, '.nav .mbtn'), 'menu button');
   const nav = $(dom, '.nav');
   ok(dom.window.document.documentElement.classList.contains('navjs') && mb.getAttribute('aria-controls') === $(dom, '.nav .nl').id && !nav.classList.contains('open'), 'phones get one Menu button that controls the header links');
