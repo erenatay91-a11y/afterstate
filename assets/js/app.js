@@ -7,6 +7,7 @@
   var state = { user: null, profile: null, admin: false, settings: { verification_enabled: false } };
 
   // ---------------------------------------------------------------- helpers
+  function logo(p) { return window.AFTERSTATE_LOGO ? window.AFTERSTATE_LOGO(p.id, p.name) : null; }
   function el(tag, attrs, children) {
     var n = document.createElement(tag);
     Object.keys(attrs || {}).forEach(function (k) {
@@ -199,7 +200,7 @@
         var p = window.AFTERSTATE_PLATFORM(id);
         var cb = el('input', { type: 'checkbox', value: id, checked: !!s.picks[id] });
         cb.addEventListener('change', function () { if (cb.checked) s.picks[id] = true; else delete s.picks[id]; });
-        grid.appendChild(el('label', { class: 'pick', 'data-pick': id }, [cb, el('span', { text: p.name })]));
+        grid.appendChild(el('label', { class: 'pick', 'data-pick': id }, [cb, logo(p), el('span', { text: p.name })]));
       });
       var next = el('button', { type: 'button', class: 'bp', 'data-setup-next': '', text: 'Next →', onclick: function () {
         if (!Object.keys(s.picks).length) return say(m, 'Tick at least one account, or skip setup.');
@@ -388,7 +389,7 @@
       bodyWrap.appendChild(el('div', { class: 'row', style: 'margin-top:16px' }, [saveBtn]));
       bodyWrap.appendChild(m);
       box.appendChild(el('label', { class: 'row between', style: 'cursor:pointer' }, [
-        el('span', { class: 'row' }, [el('h2', { style: 'margin:0', text: p.name }), badge]),
+        el('span', { class: 'row' }, [el('span', { class: 'pname' }, [logo(p), el('h2', { style: 'margin:0', text: p.name })]), badge]),
         el('span', { class: 'row' }, [have, el('span', { class: 'mono', style: 'font-size:12px', text: 'I have this' })])
       ]));
       box.appendChild(bodyWrap);

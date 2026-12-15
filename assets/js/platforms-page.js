@@ -23,7 +23,7 @@
   function item(p) {
     var choices = p.outcomes.map(function (o) { return window.AFTERSTATE_OUTCOME(o).label; }).join(' · ');
     return el('details', { class: 'pd', 'data-platform': p.id }, [
-      el('summary', {}, [el('span', { text: p.name }), el('span', { class: 'badge' + (p.checked ? '' : ' muted'), text: p.checked ? 'Rules checked' : 'Not checked yet' })]),
+      el('summary', {}, [el('span', { class: 'pname' }, [window.AFTERSTATE_LOGO ? window.AFTERSTATE_LOGO(p.id, p.name) : null, el('span', { text: p.name })]), el('span', { class: 'badge' + (p.checked ? '' : ' muted'), text: p.checked ? 'Rules checked' : 'Not checked yet' })]),
       el('div', { class: 'pdb' }, [
         el('p', { text: p.does }),
         el('p', { class: 'small' }, [el('b', { text: 'You can choose: ' }), choices]),

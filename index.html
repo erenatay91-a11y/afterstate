@@ -16,7 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/assets/css/site.css">
+<link rel="preload" as="image" href="/assets/img/hero-tree.webp" media="(min-width: 761px)">
+<link rel="stylesheet" href="/assets/css/site.css?v=6.7">
 </head>
 <body>
 
@@ -24,20 +25,35 @@
 <div class="wrap ni">
 <a href="/" class="logo">Afterstate</a>
 <nav class="nl" aria-label="Main">
-<a href="#problem">Problem</a><a href="#solution">How it works</a><a href="/platforms">Platforms</a><a href="/app/" data-signin>Sign in</a>
+<a href="#how">How it works</a><a href="#problem">Problem</a><a href="/platforms">Platforms</a><a href="/app/" data-signin>Sign in</a>
 </nav>
 <a href="/app/#/signup" class="bp bs" data-start>Start your plan</a>
 </div>
 </header>
 
 <main>
-<section id="top" class="hero">
-<div class="wrap">
+<section id="top" class="hero hero-tree">
+<picture class="hero-img" aria-hidden="true">
+<source media="(max-width: 760px)" srcset="/assets/img/hero-tree-960.webp">
+<img src="/assets/img/hero-tree.webp" alt="" width="1774" height="887" fetchpriority="high">
+</picture>
+<div class="wrap hero-in">
 <p class="lbl">Digital estate planning</p>
-<h1 class="bh">Your accounts outlive you.<br><em>Leave a plan for each one.</em></h1>
-<p class="hs">Instagram, Gmail, Netflix, your bank, your crypto: every platform handles a death differently, and none of them hands over your password. Afterstate keeps your wishes for every account, checks in on you, and gives your family the exact steps.</p>
+<h1 class="bh">Your accounts<br>outlive you.</h1>
+<p class="hl">Leave clear instructions for the people you trust.</p>
 <a href="/app/#/signup" class="bp" data-start>Start your plan →</a>
 <p class="note">No payment now. We never ask for your passwords.</p>
+</div>
+</section>
+
+<section id="how" class="sec how">
+<div class="wrap">
+<h2 class="h2l how-h">How it works</h2>
+<ol class="how-steps">
+<li><svg class="how-ic" viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="12" width="30" height="20" rx="1.5"/><path d="M5 36h38l-2 3H7z"/><path d="M38 6l-2 3M42 9l-3 1.5M41 3.5l-1.5 3"/></svg><span>Choose accounts</span></li>
+<li><svg class="how-ic" viewBox="0 0 48 48" aria-hidden="true"><rect x="11" y="8" width="26" height="34" rx="1.5"/><path d="M19 5h10v6H19z"/><path d="M16 20l2 2 3.5-4M16 28l2 2 3.5-4M16 36l2 2 3.5-4M25 21h7M25 29h7M25 37h7"/></svg><span>Set your wishes</span></li>
+<li><svg class="how-ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="17" r="6"/><path d="M7 39c0-7 5-11 11-11s11 4 11 11"/><circle cx="32" cy="15" r="5"/><path d="M31 25c6 0 10 4 10 10"/></svg><span>Name a contact</span></li>
+</ol>
 </div>
 </section>
 
@@ -93,7 +109,7 @@
 
 <footer class="foot">
 <div class="wrap">
-<span>Afterstate · Digital estate planning <span class="build">build 6.6</span></span>
+<span>Afterstate · Digital estate planning <span class="build">build 6.7</span></span>
 <nav aria-label="Legal"><a href="/platforms">Platforms</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/kvkk">KVKK</a><a href="#" data-contact hidden>Contact</a></nav>
 </div>
 </footer>
@@ -103,6 +119,6 @@
 <script src="/assets/vendor/supabase-js-2.120.0.js"></script>
 <script src="/assets/js/api.js"></script>
 <script src="/assets/js/landing.js"></script>
-<script src="/assets/js/motion.js?v=6.6"></script>
+<script src="/assets/js/motion.js?v=6.7"></script>
 </body>
 </html>
