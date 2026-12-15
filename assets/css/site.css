@@ -195,3 +195,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .app .pbrowse .plist{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){.pbrowse .pd{transition:none}}
+
+/* build 6.9: full first screen hero, soft fade into paper */
+.hero-tree{min-height:calc(100vh - var(--navh,80px));min-height:calc(100svh - var(--navh,80px));padding:clamp(48px,6vw,96px) 0 clamp(120px,14vh,180px)}
+.hero-tree::before{background:linear-gradient(90deg,#f5f0e8 0%,rgba(245,240,232,.94) 28%,rgba(245,240,232,.55) 46%,rgba(245,240,232,0) 64%),linear-gradient(0deg,#f5f0e8 0%,rgba(245,240,232,.96) 7%,rgba(245,240,232,.78) 16%,rgba(245,240,232,.42) 27%,rgba(245,240,232,.14) 37%,rgba(245,240,232,0) 46%)}
+.hero-tree + .sec{border-top:none}
+@media (max-width:760px){
+.hero-tree{min-height:0;padding:0 0 52px}
+.hero-img{height:min(112vw,560px);max-height:none}
+.hero-tree::before{height:min(112vw,560px);max-height:none;background:linear-gradient(0deg,#f5f0e8 0%,rgba(245,240,232,.94) 10%,rgba(245,240,232,.7) 22%,rgba(245,240,232,.32) 36%,rgba(245,240,232,0) 50%)}
+.hero-in{margin-top:-64px}
+}

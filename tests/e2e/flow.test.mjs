@@ -149,6 +149,8 @@ ok($(dom, '#p-tabs button[data-cat=top] .cnt').textContent === '40' && $(dom, '#
   const css = fs.readFileSync(path.join(ROOT, 'assets/css/site.css'), 'utf8');
   ok(/\.logo-ic\{[^}]*filter:grayscale\(1\)/.test(css) && /\.pick:has\(input:checked\) \.logo-ic/.test(css) && /prefers-reduced-motion:reduce\)\{\.logo-ic\{transition:none/.test(css),
     'logos are gray until hovered or chosen, and skip the fade for reduced motion');
+  ok(/\.hero-tree\{min-height:calc\(100svh - var\(--navh,80px\)\)/.test(css.replace(/\.hero-tree\{min-height:calc\(100vh[^;]*;/, '.hero-tree{')) && /\.hero-tree \+ \.sec\{border-top:none\}/.test(css),
+    'the tree fills the first screen and fades into the page with no hard line');
 }
 click(dom, $(dom, '#p-tabs button[data-cat=all]'));
 await waitFor(() => $$(dom, '#p-list details').length > 140, 'platform list');
