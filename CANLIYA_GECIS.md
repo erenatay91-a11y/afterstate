@@ -113,3 +113,14 @@ select cron.schedule(
 6. PR'ı birleştir. Vercel yeni siteyi yayına alır.
 
 Nasıl çalışır: kullanıcı ne sıklıkla sorulacağını seçer (30, 60, 90 veya 180 gün, varsayılan 60) ve cevap için bekleme süresini (7, 14 veya 30 gün, varsayılan 14). Süre dolunca "Are you still there?" maili gider, bekleme süresinin yarısında bir hatırlatma daha. Bekleme süresi de biterse kabul etmiş güvenilir kişilere "iyi mi?" maili gider. Biri "They are OK" derse sayaç sıfırlanır. Giriş yapmak da sayacı sıfırlar. Sessizlik tek başına planı açmaz: ölüm bildirimi ve iki ayrı inceleyici hâlâ şart.
+
+## Güven paketi: 40 kontrol edilmiş platform, ilk kurulum, açıklayıcı davet maili (PR: afterstate-v3-trust)
+
+Bu PR için SQL yok. Birleştirmeden önce tek adım:
+
+1. Supabase > Edge Functions > notify > Code: içeriğin tamamını sil, bu daldan `supabase/functions/notify/index.ts` dosyasının tamamını yapıştır, Deploy. (Davet maili artık güvenilir kişiye ne demek olduğunu ve "iyi mi?" sorusunu anlatıyor.) Secret'lar ve JWT ayarı olduğu gibi kalır.
+2. PR'ı birleştir.
+
+Ne değişti:
+* En çok kullanılan 40 platform "Most used" sekmesinde ilk sırada. 36'sı resmi yardım sayfasından kontrol edildi; her birinde son kontrol tarihi ve resmi sayfa linki görünür. WhatsApp ve TikTok'un kendi sayfaları buradan açılamadığı için, banka ve kredi kartı da tek bir resmi kaynağı olmadığı için "Not checked yet" olarak kaldı. Toplam kontrol edilmiş platform sayısı 40.
+* Yeni üye ilk girişte 3 adımlık kurulum görür: ana hesaplarını seçer, bir güvenilir kişi ekler, kontrol sıklığını seçer. İstediği an atlayabilir. Planında hesap ya da güvenilir kişisi olan biri bu ekranı görmez.

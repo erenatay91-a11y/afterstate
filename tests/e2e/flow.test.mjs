@@ -118,6 +118,19 @@ ok(!$(dom, 'form[data-waitlist]') && !$(dom, '#pricing'), 'landing is simple: no
 dom.window.close();
 
 dom = open('http://localhost/platforms');
+await waitFor(() => $$(dom, '#p-list details').length === 40, 'most used list');
+ok($(dom, '#p-tabs button[data-cat=top]').getAttribute('aria-pressed') === 'true', 'platforms page opens on the 40 most used');
+{
+  const top = $$(dom, '#p-list details');
+  const checked = top.filter((d) => d.querySelector('[data-checked]'));
+  ok(checked.length === 36 && checked.every((d) => /Last checked 15 Dec 2026 on /.test(d.textContent) && d.querySelector('[data-checked] a[href^="https://"]')),
+    '36 of the 40 most used show the date they were checked and a link to the official page');
+  const unconfirmed = top.filter((d) => !d.querySelector('[data-checked]'));
+  ok(unconfirmed.map((d) => d.dataset.platform).sort().join(',') === 'bank,credit_card,tiktok,whatsapp' && unconfirmed.every((d) => /Not checked yet/.test(d.textContent)),
+    'the four we could not confirm stay marked as not checked');
+  ok($(dom, '[data-checked-count]').textContent === '40', 'the page says 40 platforms are checked');
+}
+click(dom, $(dom, '#p-tabs button[data-cat=all]'));
 await waitFor(() => $$(dom, '#p-list details').length > 140, 'platform list');
 ok(true, 'platforms page lists every platform');
 type(dom, $(dom, '#p-search'), 'netflix');
@@ -135,7 +148,46 @@ ok(true, 'the start button lands on create account');
 dom.window.close();
 
 // ------------------------------------------------------------------ owner builds a plan
+// ------------------------------------------------------------------ first time setup
+dom = await signIn(store, 'newbie@example.com');
+await waitFor(() => $(dom, '.picks'), 'setup opens for a new member');
+ok(dom.window.location.hash === '#/setup' && $$(dom, '.picks .pick').length === 16, 'a new member starts with the 3 minute setup, not 157 platforms');
+click(dom, button(dom, 'Next →'));
+await waitFor(() => /Tick at least one account/.test(text(dom)), 'setup needs a pick');
+for (const id of ['instagram', 'gmail', 'netflix']) { const cb = $(dom, `[data-pick=${id}] input`); cb.checked = true; cb.dispatchEvent(new dom.window.Event('change')); }
+click(dom, button(dom, 'Next →'));
+await waitFor(() => /Who should we ask if you go quiet/.test(text(dom)), 'setup step 2');
+{
+  const f = $(dom, 'main form');
+  const ins = f.querySelectorAll('input');
+  type(dom, ins[0], 'New Member'); type(dom, ins[1], 'Ayşe'); type(dom, ins[2], 'ayse@example.com'); type(dom, ins[3], 'Sister');
+  submit(dom, f);
+}
+await waitFor(() => $(dom, '[data-setup-finish]'), 'setup step 3');
+ok(/3 accounts and Ayşe as your trusted contact/.test(text(dom)), 'the last step sums up the choices');
+$$(dom, 'main select')[0].value = '90';
+click(dom, $(dom, '[data-setup-finish]'));
+await waitFor(() => $(dom, '[data-setup-done]'), 'setup finished');
+{
+  const d = db(dump(dom));
+  const me = d.users.find((u) => u.email === 'newbie@example.com');
+  const mine = d.plan.filter((i) => i.owner_id === me.id).map((i) => i.platform_id + ':' + i.outcome).sort().join(',');
+  ok(mine === 'gmail:data_then_close,instagram:memorialize,netflix:cancel', 'setup saves each picked account with its usual choice');
+  ok(d.contacts.some((c) => c.owner_id === me.id && c.email === 'ayse@example.com' && c.owner_name === 'New Member'), 'setup adds the trusted contact under the new name');
+  ok(d.profiles[me.id].checkin_days === 90 && d.profiles[me.id].grace_days === 14, 'setup saves the check in period');
+  ok(d.outbox.some((mm) => mm.to === 'ayse@example.com' && /trusted contact/.test(mm.subject)), 'the trusted contact gets the explainer email');
+}
+ok($$(dom, '[data-platform]').length === 3 && $(dom, '.app .tabs button[data-cat=mine]').getAttribute('aria-pressed') === 'true', 'after setup the plan shows the three accounts');
+await goTo(dom, 'contacts', () => /Add a trusted contact/.test(text(dom)));
+await goTo(dom, 'plan', () => $(dom, '[data-platform=instagram]'));
+ok(dom.window.location.hash !== '#/setup', 'setup does not come back once it is done');
+dom.window.close();
+
 dom = await signIn(store, 'owner@example.com');
+await waitFor(() => $(dom, '[data-setup-skip]'), 'setup for owner');
+click(dom, $(dom, '[data-setup-skip]'));
+await waitFor(() => /First, your full name/.test(text(dom)), 'skip goes to the plan');
+ok(true, 'setup can be skipped');
 ok(/First, your full name/.test(text(dom)), 'new owner is asked for a name');
 const nameForm = [...dom.window.document.querySelectorAll('form')].find((f) => /full name/.test(f.textContent));
 type(dom, nameForm.querySelector('input'), 'Eren Test'); submit(dom, nameForm);
@@ -151,7 +203,15 @@ async function addPlatform(id, outcome, hint, note) {
   click(dom, button(dom, 'Save', box));
   await waitFor(() => box.querySelector('.msg').textContent === 'Saved.', 'saved ' + id);
 }
-ok($$(dom, '[data-platform]').length > 140 && $$(dom, '.app .tabs button').length === 17, 'plan shows every platform with category tabs');
+ok($$(dom, '[data-platform]').length === 40 && $(dom, '.app .tabs button[data-cat=top]').getAttribute('aria-pressed') === 'true', 'an empty plan opens on the 40 most used');
+{
+  const ig = $(dom, '[data-platform=instagram]');
+  ok(/Last checked 15 Dec 2026 on Instagram Help Center/.test(ig.textContent) && ig.querySelector('.src a[href^="https://help.instagram.com"]'), 'each checked platform shows its date and official page');
+  ok(/Not checked yet on TikTok/.test($(dom, '[data-platform=tiktok]').textContent), 'an unconfirmed platform says so');
+}
+click(dom, $(dom, '.app .tabs button[data-cat=all]'));
+await waitFor(() => $$(dom, '[data-platform]').length > 140, 'all tab');
+ok($$(dom, '.app .tabs button').length === 18, 'plan shows every platform with category tabs');
 await addPlatform('instagram', 'delete', '@erentest', 'Please take it down.');
 await addPlatform('netflix', 'cancel', 'owner@example.com', '');
 ok(db(dump(dom)).plan.length === 2, 'two accounts saved in the plan');
