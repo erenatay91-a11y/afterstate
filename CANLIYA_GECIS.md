@@ -6,7 +6,7 @@ Bu dal canlı siteye dokunmaz. Aşağıdaki adımlar bitince PR birleştirilir v
 
 1. Supabase panelinde afterstate projesini aç.
 2. SQL Editor > New query: `supabase/migrations/20261215000000_afterstate_pilot.sql` dosyasının tamamını yapıştır, Run.
-3. Project Settings > API: "anon public" anahtarını kopyala ve `assets/js/config.js` içindeki `supabaseAnonKey` alanına yapıştır. Bu anahtar herkese açık olacak şekilde tasarlandı, gizli değil. "service_role" anahtarını asla buraya koyma.
+3. Anon key `assets/js/config.js` içine eklendi (15 Aralık). "service_role" anahtarını asla buraya koyma.
 4. Authentication > URL Configuration:
    * Site URL: `https://afterstate.xyz`
    * Redirect URLs: `https://afterstate.xyz/app/**` ve Vercel önizlemeleri için `https://project-cy2ci-*-erenatay91-a11ys-projects.vercel.app/app/**`
