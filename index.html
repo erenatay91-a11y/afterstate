@@ -13,6 +13,7 @@
 <meta property="og:site_name" content="Afterstate">
 <meta name="twitter:card" content="summary">
 <script>(function(){try{var q=location.search,k='afterstate_font';if(/[?&]font=new\b/.test(q))sessionStorage.removeItem(k);if(/[?&]font=old\b/.test(q))sessionStorage.setItem(k,'old');if(sessionStorage.getItem(k)==='old')document.documentElement.classList.add('font-old')}catch(e){}})()</script>
+<script>(function(){try{var d=document.documentElement;if('IntersectionObserver' in window&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){d.classList.add('motion');setTimeout(function(){if(!window.__afterstateMotion)d.classList.remove('motion')},3000)}}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -103,5 +104,6 @@
 <script src="/assets/vendor/supabase-js-2.120.0.js"></script>
 <script src="/assets/js/api.js"></script>
 <script src="/assets/js/landing.js"></script>
+<script src="/assets/js/motion.js"></script>
 </body>
 </html>
