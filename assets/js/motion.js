@@ -8,12 +8,12 @@
 
   // What rises in, and in which groups (items in one group come one after another).
   var groups = [
-    '.hero .lbl, .hero .bh, .hero .hs, .hero .bp, .hero .note',
+    '.hero .lbl, .hero .bh, .hero .hl, .hero .bp, .hero .note',
     '#problem .lbl, #problem .h2l',
     '#problem .pi',
-    '#solution .lbl, #solution .h2l',
-    '#solution .ft',
-    '#solution .fg ~ .small',
+    '#how .lbl, #how .h2l',
+    '#how .ft',
+    '#how .fg ~ .small',
     '.dark .lbl, .dark .h2l',
     '.dark .si',
     '.cta-h, .cta-h ~ .bp, .cta-h ~ .note'

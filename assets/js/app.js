@@ -7,6 +7,7 @@
   var state = { user: null, profile: null, admin: false, settings: { verification_enabled: false } };
 
   // ---------------------------------------------------------------- helpers
+  function logo(p) { return window.AFTERSTATE_LOGO ? window.AFTERSTATE_LOGO(p.id, p.name) : null; }
   function el(tag, attrs, children) {
     var n = document.createElement(tag);
     Object.keys(attrs || {}).forEach(function (k) {
@@ -199,7 +200,7 @@
         var p = window.AFTERSTATE_PLATFORM(id);
         var cb = el('input', { type: 'checkbox', value: id, checked: !!s.picks[id] });
         cb.addEventListener('change', function () { if (cb.checked) s.picks[id] = true; else delete s.picks[id]; });
-        grid.appendChild(el('label', { class: 'pick', 'data-pick': id }, [cb, el('span', { text: p.name })]));
+        grid.appendChild(el('label', { class: 'pick', 'data-pick': id }, [cb, logo(p), el('span', { text: p.name })]));
       });
       var next = el('button', { type: 'button', class: 'bp', 'data-setup-next': '', text: 'Next →', onclick: function () {
         if (!Object.keys(s.picks).length) return say(m, 'Tick at least one account, or skip setup.');
@@ -301,10 +302,10 @@
     setCount();
     nodes.push(count);
 
-    var search = el('input', { type: 'search', class: 'search', placeholder: 'Search, e.g. Netflix, Binance, Trendyol', 'aria-label': 'Search platforms', value: ui.q });
-    var tabs = el('div', { class: 'tabs', role: 'group', 'aria-label': 'Categories' });
+    var search = el('input', { type: 'search', class: 'search', placeholder: 'Search, e.g. Netflix, Binance', 'aria-label': 'Search platforms', value: ui.q });
+    var tabs = el('div', { class: 'tabs cats', role: 'group', 'aria-label': 'Categories' });
     var list = el('div', { class: 'plist', 'aria-live': 'polite' });
-    nodes.push(search, tabs, list);
+    nodes.push(el('div', { class: 'pbrowse' }, [el('aside', { class: 'pside' }, [search, tabs]), list]));
 
     function inCat(p) {
       if (ui.cat === 'all') return true;
@@ -319,8 +320,9 @@
     function drawTabs() {
       tabs.innerHTML = '';
       var mineN = Object.keys(byId).length;
-      [['mine', 'In my plan (' + mineN + ')'], ['top', 'Most used (' + window.AFTERSTATE_TOP.length + ')'], ['all', 'All']].concat(CATS.map(function (c) { return [c.id, c.label]; })).forEach(function (t) {
-        tabs.appendChild(el('button', { type: 'button', class: 'tab', 'data-cat': t[0], 'aria-pressed': ui.cat === t[0] ? 'true' : 'false', text: t[1], onclick: function () { ui.cat = t[0]; drawTabs(); drawList(); } }));
+      var n = function (id) { return all.filter(function (p) { return p.cat === id; }).length; };
+      [['mine', 'In my plan', mineN], ['top', 'Most used', window.AFTERSTATE_TOP.length], ['all', 'All', all.length]].concat(CATS.map(function (c) { return [c.id, c.label, n(c.id)]; })).forEach(function (t) {
+        tabs.appendChild(el('button', { type: 'button', class: 'tab', 'data-cat': t[0], 'aria-pressed': ui.cat === t[0] ? 'true' : 'false', 'aria-label': t[1] + ', ' + t[2], onclick: function () { ui.cat = t[0]; drawTabs(); drawList(); } }, [el('span', { text: t[1] }), el('span', { class: 'cnt', text: String(t[2]) })]));
       });
     }
     function drawList() {
@@ -388,7 +390,7 @@
       bodyWrap.appendChild(el('div', { class: 'row', style: 'margin-top:16px' }, [saveBtn]));
       bodyWrap.appendChild(m);
       box.appendChild(el('label', { class: 'row between', style: 'cursor:pointer' }, [
-        el('span', { class: 'row' }, [el('h2', { style: 'margin:0', text: p.name }), badge]),
+        el('span', { class: 'row' }, [el('span', { class: 'pname' }, [logo(p), el('h2', { style: 'margin:0', text: p.name })]), badge]),
         el('span', { class: 'row' }, [have, el('span', { class: 'mono', style: 'font-size:12px', text: 'I have this' })])
       ]));
       box.appendChild(bodyWrap);

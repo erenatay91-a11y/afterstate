@@ -112,14 +112,27 @@ let dom = open('http://localhost/');
 await waitFor(() => $(dom, '.hero a[data-start]').getAttribute('href') === '/app/?demo=1#/signup', 'landing CTA');
 ok(true, 'landing has one main button that opens sign up');
 ok($$(dom, '#problem .pi').length === 3, 'landing states the problem in three points');
-ok($$(dom, '#solution .ft').length === 3 && $$(dom, '#solution img').length === 3, 'landing shows the three step solution with the illustrations');
+ok($$(dom, '#how .ft').length === 3 && $$(dom, '#how img').length === 3, 'landing shows the three step solution as How it works, with the illustrations');
+ok(!$(dom, '#solution') && $(dom, '#problem .pgrid') && $$(dom, '#problem .pgrid .pi').length === 3, 'the problem boxes sit under the problem text, and there is one solution section');
+ok(['top', 'problem', 'how'].every((id, i, a) => !i || $(dom, '#' + a[i - 1]).compareDocumentPosition($(dom, '#' + id)) & 4) && $(dom, '#how').compareDocumentPosition($(dom, '.sec.dark')) & 4, 'the page runs hero, problem, how it works, then the dark safety block');
+ok($$(dom, '.sec.dark .sgrid .si').length === 3, 'the safety points sit under the safety text');
 ok(/150\+/.test($(dom, '[data-platform-count]').textContent), 'landing counts the platforms from the catalog');
 ok(!$(dom, 'form[data-waitlist]') && !$(dom, '#pricing'), 'landing is simple: no waitlist form, no pricing block');
+{
+  const hero = $(dom, '.hero-tree');
+  ok(hero && hero.querySelector('.hero-img img[src="/assets/img/hero-tree.webp"]') && fs.existsSync(path.join(ROOT, 'assets/img/hero-tree.webp')) && fs.existsSync(path.join(ROOT, 'assets/img/hero-tree-960.webp')),
+    'the hero shows the olive tree photo, with a smaller one for phones');
+  ok(/^Your accounts\s*outlive you\.$/.test(hero.querySelector('h1').textContent.trim()) && /Leave clear instructions for the people you trust\./.test(hero.textContent), 'the hero has the new headline and line');
+  ok(hero.querySelector('h1 em').textContent === 'outlive you.' && $(dom, '#how .h2l em'), 'headlines keep the italic red second part, like the rest of the site');
+  ok(hero.nextElementSibling && hero.nextElementSibling.id === 'problem', 'the problem comes right after the hero');
+}
 dom.window.close();
 
 dom = open('http://localhost/platforms');
 await waitFor(() => $$(dom, '#p-list details').length === 40, 'most used list');
 ok($(dom, '#p-tabs button[data-cat=top]').getAttribute('aria-pressed') === 'true', 'platforms page opens on the 40 most used');
+ok($(dom, '.pbrowse > aside.pside #p-search') && $(dom, '.pside #p-tabs.cats') && $(dom, '.pbrowse > #p-list'), 'categories and search sit in a side column next to the list');
+ok($(dom, '#p-tabs button[data-cat=top] .cnt').textContent === '40' && $(dom, '#p-tabs button[data-cat=all] .cnt').textContent === String(dom.window.AFTERSTATE_PLATFORMS.length) && $(dom, '#p-tabs button[data-cat=crypto] .cnt').textContent === String(dom.window.AFTERSTATE_PLATFORMS.filter((p) => p.cat === 'crypto').length), 'each category shows its count');
 {
   const top = $$(dom, '#p-list details');
   const checked = top.filter((d) => d.querySelector('[data-checked]'));
@@ -129,6 +142,13 @@ ok($(dom, '#p-tabs button[data-cat=top]').getAttribute('aria-pressed') === 'true
   ok(unconfirmed.map((d) => d.dataset.platform).sort().join(',') === 'bank,credit_card,tiktok,whatsapp' && unconfirmed.every((d) => /Not checked yet/.test(d.textContent)),
     'the four we could not confirm stay marked as not checked');
   ok($(dom, '[data-checked-count]').textContent === '40', 'the page says 40 platforms are checked');
+  ok(top.every((d) => d.querySelector('summary .logo-ic svg')), 'every platform on the list has a logo');
+  ok($(dom, '[data-platform=instagram] .logo-ic path') && $(dom, '[data-platform=linkedin] .logo-ic text').textContent === 'in' && $(dom, '[data-platform=bank] .logo-ic path[stroke]'),
+    'logos are brand marks, letter tiles for brands without one, and line icons for generic accounts');
+  ok(Object.keys(dom.window.AFTERSTATE_LOGOS).length === dom.window.AFTERSTATE_PLATFORMS.length, 'every platform in the catalog has a logo');
+  const css = fs.readFileSync(path.join(ROOT, 'assets/css/site.css'), 'utf8');
+  ok(/\.logo-ic\{[^}]*filter:grayscale\(1\)/.test(css) && /\.pick:has\(input:checked\) \.logo-ic/.test(css) && /prefers-reduced-motion:reduce\)\{\.logo-ic\{transition:none/.test(css),
+    'logos are gray until hovered or chosen, and skip the fade for reduced motion');
 }
 click(dom, $(dom, '#p-tabs button[data-cat=all]'));
 await waitFor(() => $$(dom, '#p-list details').length > 140, 'platform list');
@@ -152,6 +172,7 @@ dom.window.close();
 dom = await signIn(store, 'newbie@example.com');
 await waitFor(() => $(dom, '.picks'), 'setup opens for a new member');
 ok(dom.window.location.hash === '#/setup' && $$(dom, '.picks .pick').length === 16, 'a new member starts with the 3 minute setup, not 157 platforms');
+ok($$(dom, '.picks .pick .logo-ic svg').length === 16, 'each setup choice shows its logo');
 click(dom, button(dom, 'Next →'));
 await waitFor(() => /Tick at least one account/.test(text(dom)), 'setup needs a pick');
 for (const id of ['instagram', 'gmail', 'netflix']) { const cb = $(dom, `[data-pick=${id}] input`); cb.checked = true; cb.dispatchEvent(new dom.window.Event('change')); }
@@ -178,6 +199,7 @@ await waitFor(() => $(dom, '[data-setup-done]'), 'setup finished');
   ok(d.outbox.some((mm) => mm.to === 'ayse@example.com' && /trusted contact/.test(mm.subject)), 'the trusted contact gets the explainer email');
 }
 ok($$(dom, '[data-platform]').length === 3 && $(dom, '.app .tabs button[data-cat=mine]').getAttribute('aria-pressed') === 'true', 'after setup the plan shows the three accounts');
+ok($$(dom, '[data-platform].on .pname .logo-ic').length === 3, 'chosen accounts in the plan show their logo');
 await goTo(dom, 'contacts', () => /Add a trusted contact/.test(text(dom)));
 await goTo(dom, 'plan', () => $(dom, '[data-platform=instagram]'));
 ok(dom.window.location.hash !== '#/setup', 'setup does not come back once it is done');
@@ -211,7 +233,7 @@ ok($$(dom, '[data-platform]').length === 40 && $(dom, '.app .tabs button[data-ca
 }
 click(dom, $(dom, '.app .tabs button[data-cat=all]'));
 await waitFor(() => $$(dom, '[data-platform]').length > 140, 'all tab');
-ok($$(dom, '.app .tabs button').length === 18, 'plan shows every platform with category tabs');
+ok($$(dom, '.app .tabs button').length === 18 && $(dom, '.app .pbrowse .pside .tabs.cats') && $$(dom, '.app .tabs button .cnt').length === 18, 'plan shows every platform with a category list and counts');
 await addPlatform('instagram', 'delete', '@erentest', 'Please take it down.');
 await addPlatform('netflix', 'cancel', 'owner@example.com', '');
 ok(db(dump(dom)).plan.length === 2, 'two accounts saved in the plan');
