@@ -122,3 +122,24 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .motion.calm .si .dot,.motion.calm .fm img{transform:none;transition:none}
 .readline{position:fixed;left:0;top:0;height:3px;width:100%;background:var(--a);transform-origin:0 50%;transform:scaleX(0);z-index:60;pointer-events:none;opacity:.9}
 .build{opacity:.45;margin-left:8px;text-transform:none;letter-spacing:0}
+.hbtn{display:flex;flex-wrap:wrap;gap:12px}
+/* The 30 second check */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:clamp(20px,2.6vw,30px) 0 0}
+.chips:empty{margin:0}
+.chips .chip{text-transform:none;letter-spacing:.2px;font-size:14px}
+.chips p{margin:6px 0 0}
+.cbar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:26px;padding:14px 0;background:#f5f0e8;border-top:1px solid var(--r);z-index:5}
+.cbar .small{margin:0}
+.cres{align-items:flex-start}
+.cscore{margin:0;display:flex;align-items:baseline;gap:6px}
+.cscore .big{color:var(--a);font-style:italic}
+.cstats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:2px;margin-top:22px}
+.cstat{border:1px solid var(--r);background:rgba(255,255,255,.2);padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.cstat .cn{font-style:italic;font-size:38px;line-height:1;color:var(--a)}
+.cstat .cl{font-family:var(--ui);font-size:12px;letter-spacing:.6px;color:rgba(14,14,14,.7)}
+.cshare{flex:0 1 360px!important;min-width:260px}
+.card-canvas{display:block;width:100%;max-width:360px;height:auto;aspect-ratio:9/16;border:1px solid var(--r);box-shadow:0 18px 40px rgba(14,14,14,.12);background:#f5f0e8}
+.crow .crh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 14px;padding:16px 20px 10px;font-size:20px}
+#c-result .bl{font-family:var(--ui);font-size:12px;letter-spacing:1.2px;text-transform:uppercase;background:none;border:1px solid var(--r);color:var(--ink);min-height:44px;padding:0 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+#c-result .bl:hover{border-color:var(--a);color:var(--a)}
+.bo.bs{min-height:44px;padding:0 18px;font-size:12px;letter-spacing:1.2px;background:none;cursor:pointer}

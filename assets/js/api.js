@@ -131,6 +131,13 @@
         await run(sb.rpc('reinvite_contact', { p_contact: id }));
         return { mail: await notify({ type: 'invite', contact_id: id }) };
       },
+      gifts: async function () { var u = await uid(); return run(sb.from('gifts').select('id,recipient_name,recipient_email,relationship,note,status,created_at,sent_at').eq('giver_id', u.id).order('created_at', { ascending: false })); },
+      sendGift: async function (g) {
+        var rows = await run(sb.from('gifts').insert({ recipient_name: g.name, recipient_email: g.email, relationship: g.relationship || null, note: g.note || null }).select('id'));
+        var mail = await notify({ type: 'gift', gift_id: rows[0].id });
+        return { id: rows[0].id, mail: mail };
+      },
+      removeGift: function (id) { return run(sb.from('gifts').delete().eq('id', id)); },
       revokeContact: function (id) { return run(sb.rpc('revoke_contact', { p_contact: id })); },
       removeContact: function (id) { return run(sb.from('contacts').delete().eq('id', id)); },
       invitesForMe: async function () {
@@ -377,6 +384,31 @@
         });
       },
       removeContact: function (cid) { return tx(function (d) { var u = me(d); d.contacts = d.contacts.filter(function (x) { return !(x.id === cid && x.owner_id === u.id); }); }); },
+      gifts: function () { return tx(function (d) { var u = me(d); return (d.gifts || []).filter(function (g) { return g.giver_id === u.id; }).slice().reverse(); }); },
+      // Same limits as gifts_before_insert() in the database.
+      sendGift: function (g) {
+        return tx(function (d) {
+          var u = me(d);
+          d.gifts = d.gifts || [];
+          var email = (g.email || '').trim().toLowerCase();
+          if (!(g.name || '').trim()) fail('Please enter their name.');
+          if (!validEmail(email)) fail('Please enter a valid email address.');
+          if (email === u.email) fail('That is your own email address. Enter the email of the person you are gifting.');
+          var mine = d.gifts.filter(function (x) { return x.giver_id === u.id; });
+          if (mine.filter(function (x) { return Date.now() - Date.parse(x.created_at) < 864e5; }).length >= 3) fail('You can send up to 3 gifts a day. Please try again tomorrow.');
+          if (mine.length >= 20) fail('You have sent the most gifts one account can send. Please write to us.');
+          if (mine.some(function (x) { return x.recipient_email === email && x.status !== 'cancelled'; })) fail('You already sent a gift to this email.');
+          var giver = d.profiles[u.id].full_name || 'Someone who loves you';
+          var row = { id: id(), giver_id: u.id, giver_name: d.profiles[u.id].full_name, recipient_name: String(g.name).trim().slice(0, 120), recipient_email: email,
+            relationship: g.relationship || null, note: (g.note || '').slice(0, 600) || null, status: 'invited', created_at: now(), sent_at: now() };
+          d.gifts.push(row);
+          mail(d, email, giver + ' has given you Afterstate', appUrl('#/signup'));
+          return { id: row.id, mail: { sent: true } };
+        });
+      },
+      removeGift: function (gid) {
+        return tx(function (d) { var u = me(d); d.gifts = (d.gifts || []).filter(function (x) { return !(x.id === gid && x.giver_id === u.id && !x.sent_at); }); });
+      },
       invitesForMe: function () {
         return tx(function (d) {
           var u = me(d);
@@ -471,6 +503,7 @@
           d.plan = d.plan.filter(function (x) { return x.owner_id !== u.id; });
           var mine = d.contacts.filter(function (x) { return x.owner_id === u.id; }).map(function (x) { return x.id; });
           d.contacts = d.contacts.filter(function (x) { return x.owner_id !== u.id; });
+          d.gifts = (d.gifts || []).filter(function (x) { return x.giver_id !== u.id; });
           d.contacts.forEach(function (x) { if (x.contact_user_id === u.id) { x.contact_user_id = null; } });
           d.requests = d.requests.filter(function (r) { return r.owner_id !== u.id && mine.indexOf(r.contact_id) < 0; });
           d.session = null;

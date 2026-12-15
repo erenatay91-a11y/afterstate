@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Will your Netflix outlive you? The 30 second check | Afterstate</title>
+<meta name="description" content="Pick the apps you use and see, in 30 seconds, what happens to each one when you die. Free, no sign up, nothing leaves your browser.">
+<link rel="canonical" href="https://afterstate.xyz/check">
+<meta property="og:title" content="Will your Netflix outlive you?">
+<meta property="og:description" content="Pick your apps. See what happens to each one when you die. Free, 30 seconds, no sign up.">
+<meta property="og:url" content="https://afterstate.xyz/check">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Afterstate">
+<meta property="og:image" content="https://afterstate.xyz/assets/img/og-check.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Afterstate: Will your Netflix outlive you? Take the 30 second check.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://afterstate.xyz/assets/img/og-check.png">
+<script src="/assets/js/head.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css?v=7.0">
+</head>
+<body>
+<header class="nav">
+<div class="wrap ni">
+<a href="/" class="logo">Afterstate</a>
+<nav class="nl" aria-label="Main"><a href="/check" aria-current="page">Free check</a><a href="/#solution">How it works</a><a href="/platforms">Platforms</a><a href="/app/" data-signin>Sign in</a></nav>
+<a href="/app/#/signup" class="bp bs" data-start>Start your plan</a>
+</div>
+</header>
+<main class="sec" style="border-top:none">
+<div class="wrap">
+<section id="c-pick">
+<p class="lbl">The 30 second check</p>
+<h1 class="h2l">What happens to your apps<br><em>when you die?</em></h1>
+<p class="hs" style="margin-top:22px">Tap the ones you use. We tell you what each one does after a death, from its own rules. No sign up, and nothing leaves your browser.</p>
+<div class="chips" id="c-chips" role="group" aria-label="Most used apps"></div>
+<input type="search" class="search" id="c-search" placeholder="Something else? Search, e.g. Steam, Revolut, Tinder" aria-label="Search more apps">
+<div class="chips" id="c-found" aria-live="polite"></div>
+<div class="cbar">
+<span class="small" id="c-count" aria-live="polite">Pick at least one app</span>
+<button type="button" class="bp" id="c-go" disabled>Show my result →</button>
+</div>
+</section>
+<section id="c-result" hidden tabindex="-1" aria-live="polite"></section>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap">
+<span>Afterstate · Digital estate planning</span>
+<nav aria-label="Legal"><a href="/platforms">Platforms</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/kvkk">KVKK</a></nav>
+</div>
+</footer>
+<script src="/assets/js/config.js?v=7.0"></script>
+<script src="/assets/js/platforms.js"></script>
+<script src="/assets/vendor/supabase-js-2.120.0.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/landing.js?v=7.0"></script>
+<script src="/assets/js/check.js?v=7.0"></script>
+</body>
+</html>

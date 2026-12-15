@@ -127,3 +127,23 @@ Ne değişti:
 * Küçük yazılar, etiketler, butonlar ve formlar daktilo yazısından (JetBrains Mono) sade Inter'e geçti. Başlıklar, kırmızı italik logo, renkler ve görseller aynı. Eski görünümü karşılaştırmak için adresin sonuna `?font=old` ekle; geri dönmek için `?font=new`.
 * Ana başlık sakin kaldı; alt başlıklara, boş ekranlara ve küçük notlara hafif esprili cümleler eklendi. Güvenilir kişi mailleri, kontrol mailleri, ölüm bildirimi ve teslim ekranları ciddi kaldı.
 * Maillerdeki buton ve alt not da sade yazı tipine geçti. notify kodunu zaten yeniden yapıştıracaksın. Supabase'deki 3 mail şablonunu (`supabase/templates`) yeniden yapıştırmak isteğe bağlı, yapıştırmazsan eski yazı tipiyle gitmeye devam eder.
+
+## Viral paket: ücretsiz test, paylaşım kartı, fiyat, hediye (PR: afterstate-v4-viral)
+
+Birleştirmeden önce iki adım:
+
+1. Supabase > SQL Editor > New query: bu daldan `supabase/migrations/20261216000000_gifts.sql` dosyasının tamamını yapıştır, Run. "Success" görmelisin. Tekrar çalıştırmak zararsız.
+2. Supabase > Edge Functions > notify > Code: içeriğin tamamını sil, bu daldan `supabase/functions/notify/index.ts` dosyasının tamamını yapıştır, Deploy. Secret'lar ve JWT ayarı olduğu gibi kalır.
+3. PR'ı birleştir.
+
+Ne değişti:
+* `/check`: üyeliksiz 30 saniyelik test. En çok kullanılan 40 uygulama hazır, gerisi aramayla. Sonuçta her uygulamanın ölümden sonra ne olacağı (memorial, ücret kesmeye devam eder, kilitli kalır, sonsuza dek kaybolur...), kaynak ve tarih ya da "Not checked yet" yazar. Hiçbir şey sunucuya gitmez.
+* Paylaşım kartı: sonuca göre esprili başlıklı 1080x1920 (Instagram story) görsel, tarayıcıda çizilir. İndir, paylaş (telefonda paylaşım menüsü), "Another line" ile başka başlık. `/check` linki paylaşılınca kendi önizleme görseli çıkar (`assets/img/og-check.png`).
+* Fiyat: tek yerde, `assets/js/config.js` içindeki `offer` (şimdilik 49 USD, tek sefer, 30 gün iade). `live: false` olduğu sürece afterstate.xyz'de görünmez, sadece önizleme linklerinde görünür. Fiyat ve iade kesinleşince ve yasal sayfalar aynı şeyi söyleyince `live: true` yap.
+* Hediye: üye uygulamada "Gift" sayfasından annesinin/babasının adını, mailini ve kısa notunu girer; ona sıcak bir davet maili gider, kendi planını kurar. Gönderen planı görmez. Günde en fazla 3, toplam 20 hediye; aynı kişiye ikinci kez ve kendine gönderilemez. Ödeme kapalı olduğu için şimdilik ücretsiz davet.
+
+Ödeme sağlayıcı seçilince hediye için gerekenler (büyük ihtimalle Paddle):
+* Sağlayıcıda tek seferlik "Afterstate plan" ürünü ve bir "Gift" fiyatı.
+* Hediye formu önce kaydı açar, sonra ödeme sayfasına gider (kayıt numarası ödemeye not olarak eklenir).
+* Sağlayıcının "ödeme tamamlandı" bildirimini alan küçük bir Edge Function: kaydı `paid` yapar, `payment_ref` yazar, davet mailini ancak o zaman yollar. Bu durum değişikliğini yalnızca sunucu yapabilir, kullanıcı yapamaz.
+* İade olursa kaydı `cancelled` yapar. Fiyat, iade süresi ve hediye şartları yasal sayfalara da yazılmalı.

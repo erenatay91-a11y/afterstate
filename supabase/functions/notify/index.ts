@@ -1,5 +1,6 @@
 // Sends the emails Afterstate needs beyond sign in:
 //   invite             to a trusted contact, when the plan owner adds them
+//   gift               to a parent (or anyone) someone gifted Afterstate to
 //   release_requested  to the plan owner (and the review inbox), when someone reports their death
 //   daily check ins    called once a day by Supabase Cron with the x-cron-secret header:
 //                      "are you still there?" reminders, then "can you check on them?" to trusted contacts
@@ -124,7 +125,7 @@ Deno.serve(async (req) => {
   const { data: { user } } = await asUser.auth.getUser();
   if (!user) return json({ sent: false, reason: 'Please sign in again.' }, 401);
 
-  let body: { type?: string; contact_id?: string; request_id?: string };
+  let body: { type?: string; contact_id?: string; request_id?: string; gift_id?: string };
   try { body = await req.json(); } catch { return json({ sent: false, reason: 'Bad request' }, 400); }
 
   try {
@@ -155,6 +156,33 @@ Deno.serve(async (req) => {
         { href: `${SITE_URL}/app/#/invite/${c.invite_token}`, label: 'Accept or decline' },
       ));
       await admin.from('contacts').update({ invite_sent_at: new Date().toISOString() }).eq('id', c.id);
+      return json({ sent: true });
+    }
+
+    if (body.type === 'gift') {
+      // Read through the caller's own permissions: only the giver can see this row.
+      const { data: g } = await asUser.from('gifts')
+        .select('id, giver_name, recipient_name, recipient_email, note, status, sent_at')
+        .eq('id', body.gift_id).eq('giver_id', user.id).maybeSingle();
+      if (!g) return json({ sent: false, reason: 'Gift not found' }, 404);
+      if (g.sent_at) return json({ sent: false, reason: 'This gift was already sent.' }, 409);
+      const giver = g.giver_name || 'Someone who loves you';
+      const paras = [
+        `Dear ${esc(g.recipient_name)},`,
+        `${esc(giver)} has given you Afterstate, a quiet place to write down what should happen to your online accounts one day: your email, your photos, your bank, your social media.`,
+      ];
+      if (g.note) paras.push(`<i>“${esc(g.note)}”</i><br><span style="color:#8a8070">${esc(giver)}</span>`);
+      paras.push(
+        'It takes about ten minutes. Account by account, you choose what should happen and who should carry it out. Nobody sees your plan while you are alive, and we never ask for your passwords.',
+        `Every couple of months we send you a short note to ask if you are fine. One click answers it. ${esc(giver)} does not see your plan either.`,
+        'Take your time. The link below stays open.',
+      );
+      await send(g.recipient_email, `${giver} has given you Afterstate`, layout(
+        `A gift from ${giver}`,
+        paras,
+        { href: `${SITE_URL}/app/#/signup`, label: 'Set up my plan' },
+      ));
+      await admin.from('gifts').update({ sent_at: new Date().toISOString() }).eq('id', g.id);
       return json({ sent: true });
     }
 

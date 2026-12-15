@@ -45,7 +45,7 @@
   function drawNav(route) {
     nav.innerHTML = '';
     if (!state.user) return;
-    var items = [['plan', 'Plan'], ['checkin', 'Check ins'], ['contacts', 'Contacts'], ['message', 'Message'], ['preview', 'Preview'], ['trusted', 'Trusted by'], ['account', 'Account']];
+    var items = [['plan', 'Plan'], ['checkin', 'Check ins'], ['contacts', 'Contacts'], ['message', 'Message'], ['preview', 'Preview'], ['trusted', 'Trusted by'], ['gift', 'Gift'], ['account', 'Account']];
     if (state.admin) items.push(['admin', 'Review']);
     items.forEach(function (i) {
       nav.appendChild(el('a', { href: '#/' + i[0], text: i[1], 'aria-current': route === i[0] ? 'page' : null }));
@@ -493,6 +493,49 @@
     } }, [el('h2', { text: 'First, your full name' }), el('p', { class: 'small', style: 'margin:0', text: 'Platforms match requests to your legal name, so the letters use it. Your contacts see it in their invitation.' }), field('Full name', input), el('div', { class: 'row', style: 'margin-top:14px' }, [b]), m]);
   }
 
+  // ---------------------------------------------------------------- owner: gift it to a parent
+  async function giftView() {
+    var list = await api.gifts();
+    var nodes = header('Gift', h1('Gift it to', 'a parent.'), 'Most people put this off, and our parents most of all. Send them a warm invitation to set up their own plan. Their plan stays theirs: you will not see it.');
+    if (!state.profile.full_name) nodes.push(nameBox());
+    list.forEach(function (g) {
+      var m = msgEl();
+      var row = [el('div', { class: 'row between' }, [el('h2', { style: 'margin:0', text: g.recipient_name }), el('span', { class: 'status ' + (g.sent_at ? 'ok' : 'warn'), text: g.sent_at ? 'Sent ' + date(g.sent_at) : 'Not emailed yet' })]),
+        el('p', { class: 'small', style: 'margin:6px 0 0', text: g.recipient_email + (g.relationship ? ' · ' + g.relationship : '') })];
+      if (!g.sent_at) row.push(el('div', { class: 'row', style: 'margin-top:12px' }, [el('button', { type: 'button', class: 'bl', text: 'Delete', onclick: function (e) {
+        busy(e.target, async function () { try { await api.removeGift(g.id); giftView(); } catch (err) { say(m, errText(err)); } });
+      } })]), m);
+      nodes.push(el('div', { class: 'box', 'data-gift': g.recipient_email }, row));
+    });
+
+    var name = el('input', { type: 'text', maxlength: '120', required: true, placeholder: 'e.g. Mom' });
+    var email = el('input', { type: 'email', maxlength: '254', required: true, autocomplete: 'off' });
+    var rel = el('input', { type: 'text', maxlength: '60', placeholder: 'e.g. Mother' });
+    var note = el('textarea', { maxlength: '600', placeholder: 'A few words from you. They will see this in the email.' });
+    var m = msgEl();
+    var b = el('button', { type: 'submit', class: 'bp', text: 'Send the gift →' });
+    var price = window.AFTERSTATE_OFFER && window.AFTERSTATE_OFFER();
+    var cost = state.settings.payments_enabled && price
+      ? 'Your gift covers their plan (' + price.price + ', ' + price.note + '). Payment opens soon.'
+      : 'Afterstate is free during the pilot, so the gift costs you nothing today.';
+    nodes.push(el('form', { class: 'box', novalidate: true, 'data-gift-form': '', onsubmit: function (e) {
+      e.preventDefault();
+      if (!state.profile.full_name) return say(m, 'Please save your full name first, so they know the gift is from you.');
+      if (!name.value.trim()) return say(m, 'Please enter their name.');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim())) return say(m, 'Please enter a valid email address.');
+      busy(b, async function () {
+        try {
+          var r = await api.sendGift({ name: name.value.trim(), email: email.value.trim().toLowerCase(), relationship: rel.value.trim(), note: note.value.trim() });
+          if (r.mail && r.mail.sent === false) alert('Saved, but the email did not go out: ' + (r.mail.reason || 'try again later'));
+          giftView(); if (api.mode === 'demo') drawDemo();
+        } catch (err) { say(m, errText(err)); }
+      });
+    } }, [el('h2', { text: 'Who is it for?' }), field('Their name', name), field('Their email', email), field('Relationship (optional)', rel), field('Your note (optional)', note),
+      el('p', { class: 'small', style: 'margin:14px 0 0', text: 'We email them once, from you, with a link to start. ' + cost + ' Please tell them yourself too, so the email is not a surprise.' }),
+      el('div', { class: 'row', style: 'margin-top:14px' }, [b]), m]));
+    render(nodes, 'Gift');
+  }
+
   // ---------------------------------------------------------------- owner: contacts
   async function contactsView() {
     var list = await api.contacts();
@@ -822,6 +865,7 @@
       else if (name === 'checkin') await checkinView();
       else if (name === 'signup') go('plan');
       else if (name === 'contacts') await contactsView();
+      else if (name === 'gift') await giftView();
       else if (name === 'message') await messageView();
       else if (name === 'preview') await previewView();
       else if (name === 'trusted') await trustedView();

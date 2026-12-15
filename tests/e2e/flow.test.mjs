@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const HOSTS = new Set(['localhost', 'afterstate.test']);
+const HOSTS = new Set(['localhost', 'afterstate.test', 'afterstate.xyz']); // all served from this folder, never the network
 let passed = 0;
 
 function fileFor(urlStr) {
@@ -490,6 +490,84 @@ dom.window.close();
   pd.window.close();
 }
 
+// ------------------------------------------------------------------ the 30 second check (no sign up)
+{
+  let cd = open('http://localhost/');
+  await waitFor(() => $(cd, '[data-gift-link]').getAttribute('href') === '/app/?demo=1#/gift', 'landing scripts ran');
+  ok($(cd, '.hero a[data-check-link]').getAttribute('href') === '/check', 'landing has a clear entry to the free check near the top');
+  ok(!$(cd, '#price').hidden && /49 USD/.test($(cd, '[data-offer-price]').textContent) && /30 days, no questions asked/.test($(cd, '[data-offer-refund]').textContent), 'preview shows the price and the refund line from the one config value');
+  ok($(cd, '[data-gift-link]').getAttribute('href') === '/app/?demo=1#/gift', 'landing offers to gift it to a parent');
+  cd.window.close();
+
+  cd = open('https://afterstate.xyz/', {}, false);
+  await waitFor(() => cd.window.AfterstateApi, 'production landing');
+  ok($(cd, '#price').hidden, 'the live site does not show the price until it is set live');
+  cd.window.close();
+
+  cd = open('http://localhost/check');
+  await waitFor(() => $$(cd, '#c-chips .chip').length === 40, 'check chips');
+  ok($(cd, '#c-go').disabled, 'the check waits until at least one app is picked');
+  for (const id of ['instagram', 'netflix', 'gmail']) click(cd, $(cd, `#c-chips [data-app=${id}]`));
+  type(cd, $(cd, '#c-search'), 'metamask');
+  click(cd, await waitFor(() => $(cd, '#c-found [data-app=metamask]'), 'search finds MetaMask'));
+  type(cd, $(cd, '#c-search'), 'steam');
+  click(cd, await waitFor(() => $(cd, '#c-found [data-app=steam]'), 'search finds Steam'));
+  ok($(cd, '#c-chips [data-app=steam]').getAttribute('aria-pressed') === 'true' && /5 apps picked/.test($(cd, '#c-count').textContent), 'apps from search join the picked list');
+  click(cd, $(cd, '#c-go'));
+  await waitFor(() => !$(cd, '#c-result').hidden && $(cd, '[data-score]'), 'check result');
+  ok($(cd, '#c-pick').hidden && $$(cd, '[data-result]').length === 5, 'the result lists every picked app, with no sign up');
+  const fate = (id) => $(cd, `[data-result=${id}] .badge`).textContent;
+  ok(fate('netflix') === 'Keeps charging' && fate('metamask') === 'Lost for good' && fate('instagram') === 'Can become a memorial' && fate('gmail') === 'Locked away', 'each app gets its fate from the catalog');
+  ok(/Checked on Instagram Help Center, 15 Dec 2026/.test($(cd, '[data-result=instagram]').textContent) && $(cd, '[data-result=instagram] [data-checked] a[href^="https://"]'), 'checked answers show their source and date');
+  ok($(cd, '[data-result=steam] [data-unchecked]') && /Not checked yet/.test($(cd, '[data-result=steam]').textContent), 'unchecked answers say so honestly');
+  const score = Number($(cd, '[data-score]').textContent);
+  ok(score > 0 && score < 100 && /separate requests/.test($(cd, '[data-todo]').textContent), 'the result has a chaos score and the family to do list');
+  ok(cd.window.__afterstateCheck.headlines(cd.window.__afterstateCheck.summary(['netflix'].map((i) => cd.window.AFTERSTATE_PLATFORMS.find((p) => p.id === i))))[0] === 'My Netflix will outlive me.', 'the card line picks a witty headline from the result');
+  const cv = $(cd, '#c-result canvas');
+  ok(cv && cv.width === 1080 && cv.height === 1920, 'the share card is Instagram story size');
+  ok($(cd, '[data-download]') && $(cd, '[data-share]') && $(cd, '[data-next-line]'), 'the card can be downloaded, shared, and given another line');
+  ok($(cd, '#c-result a[data-start]').getAttribute('href') === '/app/?demo=1#/signup', 'the result leads to starting a plan');
+  ok(!cd.window.localStorage.getItem('afterstate_demo_db'), 'the check stores nothing');
+  click(cd, button(cd, 'Change my apps'));
+  ok(!$(cd, '#c-pick').hidden && $(cd, '#c-chips [data-app=netflix]').getAttribute('aria-pressed') === 'true', 'changing apps keeps the picks');
+  const head = fs.readFileSync(path.join(ROOT, 'check.html'), 'utf8');
+  ok(/og:image" content="https:\/\/afterstate\.xyz\/assets\/img\/og-check\.png"/.test(head) && fs.existsSync(path.join(ROOT, 'assets/img/og-check.png')) && /summary_large_image/.test(head), 'link previews of the check have their own image');
+  cd.window.close();
+}
+
+// ------------------------------------------------------------------ gift it to a parent
+{
+  let gd = await signIn({}, 'giver@example.com');
+  await goTo(gd, 'gift', () => $(gd, 'form[data-gift-form]'));
+  let gf = $(gd, 'form[data-gift-form]');
+  type(gd, gf.querySelector('input[type=text]'), 'Mom'); type(gd, gf.querySelector('input[type=email]'), 'mom@example.com'); submit(gd, gf);
+  await waitFor(() => /full name first/.test(gf.querySelector('.msg').textContent), 'name needed');
+  ok(true, 'a gift needs the giver\'s name first, so the parent knows who it is from');
+  const nb = $(gd, 'form.box.on');
+  type(gd, nb.querySelector('input'), 'Giver Test'); submit(gd, nb);
+  await waitFor(() => /Saved/.test(nb.querySelector('.msg').textContent), 'name saved');
+  gf = $(gd, 'form[data-gift-form]');
+  ok(/free during the pilot/.test(gf.textContent), 'the gift page says the gift costs nothing while payments are off');
+  const ins = gf.querySelectorAll('input');
+  type(gd, ins[0], 'Mom'); type(gd, ins[1], 'Mom@Example.com'); type(gd, ins[2], 'Mother'); type(gd, gf.querySelector('textarea'), 'So we never have to guess.');
+  submit(gd, gf);
+  await waitFor(() => $(gd, '[data-gift="mom@example.com"]'), 'gift listed');
+  let gs = dump(gd);
+  const gm = lastMailTo(gs, 'mom@example.com', 'has given you Afterstate');
+  ok(gm && gm.subject === 'Giver Test has given you Afterstate' && /\/app\/\?demo=1#\/signup$/.test(linkIn(gm)), 'the parent gets a warm invitation to set up their own plan');
+  ok(/Sent/.test($(gd, '[data-gift="mom@example.com"]').textContent), 'the giver sees the gift as sent');
+  gf = $(gd, 'form[data-gift-form]');
+  const ins2 = gf.querySelectorAll('input');
+  type(gd, ins2[0], 'Mom'); type(gd, ins2[1], 'mom@example.com'); submit(gd, gf);
+  await waitFor(() => /already sent a gift/.test(gf.querySelector('.msg').textContent), 'duplicate gift');
+  ok(true, 'the same person cannot be gifted twice');
+  type(gd, ins2[1], 'giver@example.com'); submit(gd, gf);
+  await waitFor(() => /your own email/.test(gf.querySelector('.msg').textContent), 'self gift');
+  ok(true, 'nobody can gift themselves');
+  ok($(gd, '#app-nav a[href="#/gift"]'), 'the app menu has Gift');
+  gd.window.close();
+}
+
 // ------------------------------------------------------------------ production host with the real key
 dom = open('https://afterstate.test/', {}, false);
 await waitFor(() => dom.window.AfterstateApi, 'prod landing');
@@ -506,7 +584,7 @@ for (const page of ['privacy', 'terms', 'kvkk']) {
 
 // ------------------------------------------------------------------ security policy
 // vercel.json allows scripts from the site only (script-src 'self'), so inline scripts never run in a real browser.
-for (const page of ['index.html', 'platforms.html', 'alive.html', 'app/index.html', 'privacy.html', 'terms.html', 'kvkk.html']) {
+for (const page of ['index.html', 'platforms.html', 'check.html', 'alive.html', 'app/index.html', 'privacy.html', 'terms.html', 'kvkk.html']) {
   const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
   ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html) && !/\son[a-z]+="/.test(html), page + ' has no inline scripts the security policy would block');
 }
