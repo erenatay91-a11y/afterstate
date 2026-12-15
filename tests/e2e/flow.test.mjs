@@ -120,6 +120,7 @@ ok(!$(dom, 'form[data-waitlist]') && !$(dom, '#pricing'), 'landing is simple: no
   ok(hero && hero.querySelector('.hero-img img[src="/assets/img/hero-tree.webp"]') && fs.existsSync(path.join(ROOT, 'assets/img/hero-tree.webp')) && fs.existsSync(path.join(ROOT, 'assets/img/hero-tree-960.webp')),
     'the hero shows the olive tree photo, with a smaller one for phones');
   ok(/^Your accounts\s*outlive you\.$/.test(hero.querySelector('h1').textContent.trim()) && /Leave clear instructions for the people you trust\./.test(hero.textContent), 'the hero has the new headline and line');
+  ok(hero.querySelector('h1 em').textContent === 'outlive you.' && $(dom, '#how .how-h em'), 'headlines keep the italic red second part, like the rest of the site');
   const steps = $$(dom, '#how .how-steps li');
   ok(steps.length === 3 && steps.map((li) => li.textContent.trim()).join('|') === 'Choose accounts|Set your wishes|Name a contact' && steps.every((li) => li.querySelector('svg.how-ic')),
     'how it works sits under the hero with three steps and line icons');

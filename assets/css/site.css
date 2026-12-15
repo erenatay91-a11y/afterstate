@@ -130,7 +130,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .hero-tree::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#f5f0e8 0%,rgba(245,240,232,.94) 28%,rgba(245,240,232,.55) 46%,rgba(245,240,232,0) 64%),linear-gradient(0deg,#f5f0e8 0%,rgba(245,240,232,0) 22%)}
 .hero-in{position:relative;z-index:2;width:100%}
 .hero-tree .bh{font-size:clamp(48px,7.2vw,104px);max-width:9.5em;margin-bottom:22px}
-.hl{font-family:var(--ui);font-size:clamp(16px,1.5vw,19px);line-height:1.55;max-width:400px;margin:0 0 30px;color:rgba(14,14,14,.82)}
+.hl{font-style:italic;font-size:clamp(19px,2vw,24px);line-height:1.5;max-width:440px;margin:0 0 30px;color:rgba(14,14,14,.78)}
 @media (max-width:760px){
 .hero-tree{display:block;min-height:0;padding:0 0 44px}
 .hero-img{position:relative;inset:auto;height:62vw;max-height:380px}
@@ -141,7 +141,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .how{text-align:center;border-top:none}
 .how-h{margin-bottom:clamp(26px,3.5vw,44px)}
 .how-steps{list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;max-width:760px}
-.how-steps li{display:flex;flex-direction:column;align-items:center;gap:14px;font-family:var(--ui);font-size:15px;font-weight:500}
+.how-steps li{display:flex;flex-direction:column;align-items:center;gap:14px;font-style:italic;font-size:clamp(20px,1.8vw,23px);line-height:1.2}
 .how-ic{width:46px;height:46px;fill:none;stroke:var(--a);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:520px){.how-steps{grid-template-columns:1fr;gap:26px}}
 
