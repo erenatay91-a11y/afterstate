@@ -122,6 +122,7 @@ ok($$(dom, '#problem .pi').length === 3, 'landing states the problem in three po
   ok(!nav.classList.contains('open') && mb.getAttribute('aria-expanded') === 'false', 'choosing a link closes the menu');
   const css = fs.readFileSync(path.join(ROOT, 'assets/css/site.css'), 'utf8');
   ok(/\.hero-img\{-webkit-mask-image:linear-gradient\(to bottom/.test(css) && /body\{overflow-x:clip\}/.test(css) && /\.navjs \.nav:not\(\.open\) \.nl/.test(css), 'the tree photo itself fades out at the bottom, nothing can push the page sideways, and links fold away on phones');
+  ok(/\.hero-img\{display:block\}/.test(css) && /\.hero-img::after\{[^}]*linear-gradient\(to bottom[^}]*#f5f0e8 100%\)/.test(css) && /\.hero-in\{margin-top:-6px/.test(css), 'on phones the photo is a real block with a paper colored fade, and the text starts below it');
 }
 ok($$(dom, '#how .ft').length === 3 && $$(dom, '#how img').length === 3, 'landing shows the three step solution as How it works, with the illustrations');
 ok(!$(dom, '#solution') && $(dom, '#problem .pgrid') && $$(dom, '#problem .pgrid .pi').length === 3, 'the problem boxes sit under the problem text, and there is one solution section');
