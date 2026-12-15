@@ -1,0 +1,49 @@
+// The public platform list: search, categories, and what each platform does.
+(function () {
+  var all = window.AFTERSTATE_PLATFORMS, cats = window.AFTERSTATE_CATEGORIES;
+  var search = document.getElementById('p-search'), tabs = document.getElementById('p-tabs'), list = document.getElementById('p-list');
+  var ui = { cat: 'all', q: '' };
+  function el(tag, attrs, children) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === 'text') n.textContent = attrs[k];
+      else if (k === 'class') n.className = attrs[k];
+      else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), attrs[k]);
+      else n.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { if (c) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function drawTabs() {
+    tabs.innerHTML = '';
+    [['all', 'All']].concat(cats.map(function (c) { return [c.id, c.label]; })).forEach(function (t) {
+      tabs.appendChild(el('button', { type: 'button', class: 'tab', 'data-cat': t[0], 'aria-pressed': ui.cat === t[0] ? 'true' : 'false', text: t[1], onclick: function () { ui.cat = t[0]; drawTabs(); draw(); } }));
+    });
+  }
+  function item(p) {
+    var choices = p.outcomes.map(function (o) { return window.AFTERSTATE_OUTCOME(o).label; }).join(' · ');
+    var link = p.help || p.forms[p.outcomes[0]];
+    return el('details', { class: 'pd', 'data-platform': p.id }, [
+      el('summary', {}, [el('span', { text: p.name }), el('span', { class: 'badge' + (p.checked ? '' : ' muted'), text: p.checked ? 'Rules checked' : 'Not checked yet' })]),
+      el('div', { class: 'pdb' }, [
+        el('p', { text: p.does }),
+        el('p', { class: 'small' }, [el('b', { text: 'You can choose: ' }), choices]),
+        p.actNow ? el('p', { class: 'small' }, [el('b', { text: 'Do this now: ' }), p.actNow]) : null,
+        p.checked ? el('p', { class: 'small' }, ['Checked against ' + p.source + ' on ' + p.verified + '. ', link ? el('a', { href: link, target: '_blank', rel: 'noopener', text: 'Official page ↗' }) : null]) : null
+      ])
+    ]);
+  }
+  function draw() {
+    list.innerHTML = '';
+    var shown = all.filter(function (p) { return (ui.q || ui.cat === 'all' || p.cat === ui.cat) && window.AFTERSTATE_MATCH(p, ui.q); });
+    if (ui.q) list.appendChild(el('p', { class: 'small', text: shown.length ? shown.length + ' found.' : 'Not on the list yet. You can add any account to your plan yourself.' }));
+    cats.forEach(function (c) {
+      var g = shown.filter(function (p) { return p.cat === c.id; });
+      if (!g.length) return;
+      list.appendChild(el('h3', { class: 'cath', text: c.label }));
+      g.forEach(function (p) { list.appendChild(item(p)); });
+    });
+  }
+  search.addEventListener('input', function () { ui.q = search.value; draw(); });
+  drawTabs(); draw();
+})();

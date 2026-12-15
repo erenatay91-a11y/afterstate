@@ -109,21 +109,29 @@ async function goTo(dom, route, ready) {
 // ------------------------------------------------------------------ landing
 let store = {};
 let dom = open('http://localhost/');
-await waitFor(() => $$(dom, '#platform-tabs button').length === 7, 'platform tabs');
-ok(true, 'landing shows 7 platform tabs');
-click(dom, $$(dom, '#platform-tabs button').find((b) => b.textContent === 'Netflix'));
-ok(/Netflix/.test($(dom, '#platform-panel h3').textContent) && $(dom, '#platform-panel a[href*="help.netflix.com"]'), 'platform explorer switches to Netflix with its official form');
-ok($$(dom, '#faq-list details').length === 6, 'FAQ renders');
-ok($(dom, '#price-main').textContent === '$99.99', 'price comes from config');
-ok(/Join the waitlist/.test($(dom, '#price-cta').textContent), 'payments off: pricing button joins the waitlist');
-const wf = $(dom, 'form[data-waitlist=hero]');
-type(dom, wf.elements.email, 'fan@example.com'); submit(dom, wf);
-await waitFor(() => /tick the box/.test(wf.querySelector('.msg').textContent), 'consent error');
-ok(true, 'waitlist refuses without consent');
-wf.elements.consent.checked = true; submit(dom, wf);
-await waitFor(() => /on the list/.test(wf.querySelector('.msg').textContent), 'waitlist ok');
-store = dump(dom);
-ok(db(store).waitlist.length === 1, 'waitlist saves the email');
+await waitFor(() => $(dom, '.hero a[data-start]').getAttribute('href') === '/app/?demo=1#/signup', 'landing CTA');
+ok(true, 'landing has one main button that opens sign up');
+ok($$(dom, '#problem .pi').length === 3, 'landing states the problem in three points');
+ok($$(dom, '#solution .ft').length === 3 && $$(dom, '#solution img').length === 3, 'landing shows the three step solution with the illustrations');
+ok(/150\+/.test($(dom, '[data-platform-count]').textContent), 'landing counts the platforms from the catalog');
+ok(!$(dom, 'form[data-waitlist]') && !$(dom, '#pricing'), 'landing is simple: no waitlist form, no pricing block');
+dom.window.close();
+
+dom = open('http://localhost/platforms');
+await waitFor(() => $$(dom, '#p-list details').length > 140, 'platform list');
+ok(true, 'platforms page lists every platform');
+type(dom, $(dom, '#p-search'), 'netflix');
+await waitFor(() => $$(dom, '#p-list details').length === 1, 'search netflix');
+ok(/Netflix/.test($(dom, '#p-list details summary').textContent) && /Rules checked/.test($(dom, '#p-list details').textContent), 'search finds Netflix, marked as checked');
+type(dom, $(dom, '#p-search'), '');
+click(dom, $(dom, '#p-tabs button[data-cat=crypto]'));
+await waitFor(() => $(dom, '#p-list details[data-platform=metamask]') && !$(dom, '#p-list details[data-platform=netflix]'), 'crypto tab');
+ok(/recovery phrase/.test($(dom, '#p-list details[data-platform=metamask]').textContent), 'crypto wallets explain the recovery phrase without asking for it');
+dom.window.close();
+
+dom = open('http://localhost/app/#/signup');
+await waitFor(() => $(dom, 'main form[data-auth=signup]'), 'signup route');
+ok(true, 'the start button lands on create account');
 dom.window.close();
 
 // ------------------------------------------------------------------ owner builds a plan
@@ -135,7 +143,7 @@ await waitFor(() => /letters your family sends/.test(text(dom)), 'name saved');
 ok(true, 'owner saves name');
 
 async function addPlatform(id, outcome, hint, note) {
-  const box = $(dom, `[data-platform=${id}]`);
+  const box = await waitFor(() => $(dom, `[data-platform=${id}]`), 'box ' + id);
   const cb = box.querySelector('input[type=checkbox]'); cb.checked = true; cb.dispatchEvent(new dom.window.Event('change'));
   box.querySelector(`input[value=${outcome}]`).checked = true;
   type(dom, box.querySelector('input[type=text]'), hint);
@@ -143,9 +151,25 @@ async function addPlatform(id, outcome, hint, note) {
   click(dom, button(dom, 'Save', box));
   await waitFor(() => box.querySelector('.msg').textContent === 'Saved.', 'saved ' + id);
 }
-await addPlatform('instagram', 'remove', '@erentest', 'Please take it down.');
+ok($$(dom, '[data-platform]').length > 140 && $$(dom, '.app .tabs button').length === 17, 'plan shows every platform with category tabs');
+await addPlatform('instagram', 'delete', '@erentest', 'Please take it down.');
 await addPlatform('netflix', 'cancel', 'owner@example.com', '');
 ok(db(dump(dom)).plan.length === 2, 'two accounts saved in the plan');
+type(dom, $(dom, 'main input.search'), 'binan');
+await waitFor(() => $$(dom, '[data-platform]').length === 1 && $(dom, '[data-platform=binance]'), 'search binance');
+ok(true, 'search narrows the plan to one platform');
+type(dom, $(dom, 'main input.search'), '');
+click(dom, $(dom, '.app .tabs button[data-cat=crypto]'));
+await waitFor(() => $(dom, '[data-platform=metamask]') && !$(dom, '[data-platform=netflix]'), 'crypto tab in app');
+ok(true, 'category tab shows only that category');
+await addPlatform('metamask', 'wallet', '', 'Ledger is in the desk drawer.');
+const customForm = $(dom, 'form[data-custom-form]');
+type(dom, customForm.querySelector('input'), 'Old photo forum'); submit(dom, customForm);
+await waitFor(() => [...dom.window.document.querySelectorAll('[data-platform] h2')].some((h) => h.textContent === 'Old photo forum'), 'custom added');
+ok(db(dump(dom)).plan.some((i) => i.custom_name === 'Old photo forum' && /^custom_/.test(i.platform_id)), 'owner adds an account that is not on the list');
+click(dom, $(dom, '.app .tabs button[data-cat=mine]'));
+await waitFor(() => $$(dom, '[data-platform]').length === 4, 'mine tab');
+ok(true, 'In my plan shows the four saved accounts');
 
 await goTo(dom, 'contacts', () => /Add a trusted contact/.test(text(dom)));
 const cf = [...dom.window.document.querySelectorAll('form')].find((f) => /Add a trusted contact/.test(f.textContent));
@@ -162,10 +186,13 @@ type(dom, $(dom, 'main textarea'), 'Thank you for everything.'); submit(dom, $(d
 await waitFor(() => /Saved/.test($(dom, 'main .msg').textContent), 'message saved');
 ok(true, 'final message saved');
 
-await goTo(dom, 'preview', () => $$(dom, '[data-handover]').length === 2);
+await goTo(dom, 'preview', () => $$(dom, '[data-handover]').length === 4);
 const prevLetter = $(dom, '[data-handover=instagram] textarea').value;
-ok(/Eren Test/.test(prevLetter) && /remove the account/.test(prevLetter) && /@erentest/.test(prevLetter), 'preview letter has name, wish and account');
-ok(/immediate family/.test($(dom, '[data-handover=instagram] .docs').textContent), 'removal adds the family proof document');
+ok(/Eren Test/.test(prevLetter) && /delete the account/.test(prevLetter) && /@erentest/.test(prevLetter), 'preview letter has name, wish and account');
+ok(/close family/.test($(dom, '[data-handover=instagram] .docs').textContent), 'deletion adds the family proof document');
+ok(!$(dom, '[data-handover=metamask] textarea') && /scammer/.test($(dom, '[data-handover=metamask]').textContent) && /desk drawer/.test($(dom, '[data-handover=metamask]').textContent), 'a wallet gets the owner note and a scam warning, no letter');
+const customLetter = [...dom.window.document.querySelectorAll('[data-handover]')].find((b) => /Old photo forum/.test(b.textContent)).querySelector('textarea').value;
+ok(/To the Old photo forum support team/.test(customLetter) && /close the account/.test(customLetter), 'a custom account gets its own letter');
 ok($(dom, '[data-handover=instagram] a[href="https://help.instagram.com/1401073473505873"]'), 'preview links Instagram removal form');
 store = dump(dom); dom.window.close();
 
@@ -188,6 +215,60 @@ ok(/Eren Test trusts you/.test(text(dom)), 'sign in returns to the invitation');
 click(dom, button(dom, 'Accept'));
 await waitFor(() => /You accepted/.test(text(dom)), 'accepted');
 ok(/opens after the pilot/.test(text(dom)), 'reporting stays closed while the switch is off');
+store = dump(dom); dom.window.close();
+
+// ------------------------------------------------------------------ check-ins: owner goes quiet
+dom = open('http://localhost/app/#/checkin', as(store, 'owner@example.com'));
+const ckf = await waitFor(() => $(dom, 'form[data-checkin-form]'), 'check-in page');
+ok(/Next question/.test($(dom, '[data-checkin-status]').textContent), 'check-in page shows when we ask next');
+const [perSel, graceSel] = ckf.querySelectorAll('select');
+ok(perSel.value === '60' && graceSel.value === '14', 'default is every 60 days with 14 days to answer');
+perSel.value = '30'; graceSel.value = '7'; submit(dom, ckf);
+await waitFor(() => /Saved/.test(ckf.querySelector('.msg').textContent), 'check-in saved');
+ok(db(dump(dom)).profiles[db(dump(dom)).users.find((u) => u.email === 'owner@example.com').id].checkin_days === 30, 'owner changes the period to 30 days');
+click(dom, $(dom, '#demo button[data-skip="30"]'));
+await sleep(100);
+store = dump(dom); dom.window.close();
+const remind = lastMailTo(store, 'owner@example.com', 'still there');
+ok(remind && /\/alive\?demo=1&t=/.test(remind.text), 'after 30 quiet days the owner gets an "are you still there" mail');
+ok(!lastMailTo(store, 'sister@example.com', 'check on'), 'contacts are not told after a single missed check-in');
+
+dom = open(linkIn(remind), as(store, null));
+await waitFor(() => dom.window.AfterstateApi && !/[?&]t=/.test(dom.window.location.href), 'alive page');
+ok(true, 'the check-in token is removed from the address bar');
+ok(db(dump(dom)).profiles[db(dump(dom)).users.find((u) => u.email === 'owner@example.com').id].checkin_reminders === 1, 'opening the link alone does not count');
+click(dom, $(dom, '#alive-btn'));
+await waitFor(() => /checked in/.test($(dom, '#alive-msg').textContent), 'alive confirmed');
+ok(true, 'one click on the mail button confirms the owner is alive');
+store = dump(dom); dom.window.close();
+dom = open(linkIn(remind), store);
+await waitFor(() => dom.window.AfterstateApi && !/[?&]t=/.test(dom.window.location.href), 'alive page again');
+click(dom, $(dom, '#alive-btn'));
+await waitFor(() => /already used/.test($(dom, '#alive-msg').textContent), 'old link');
+ok(true, 'a check-in link works only once');
+dom.window.close();
+
+dom = open('http://localhost/app/#/checkin', as(store, 'owner@example.com'));
+await waitFor(() => $(dom, '#demo button[data-skip="30"]'), 'demo panel');
+const demo = dom.window.AfterstateApi.demo;
+demo.skipDays(30); demo.runDaily(); demo.skipDays(7); demo.runDaily(); demo.skipDays(7); demo.runDaily();
+store = dump(dom); dom.window.close();
+const ask = lastMailTo(store, 'sister@example.com', 'Can you check on Eren Test');
+ok(ask, 'after the reminders and the waiting time, the trusted contact is asked whether the owner is OK');
+ok(lastMailTo(store, 'owner@example.com', 'asked your trusted contacts'), 'the owner is told their contacts were asked');
+ok(db(store).outbox.filter((m) => m.to === 'owner@example.com' && /still there/.test(m.subject)).length === 3, 'two reminders came before the contacts were asked');
+
+dom = open('http://localhost/app/#/trusted', as(store, 'sister@example.com'));
+await waitFor(() => button(dom, 'They are OK'), 'ok button');
+ok(/Gone quiet/.test(text(dom)) && !button(dom, 'Open their plan'), 'the contact sees the question, but not the plan');
+click(dom, button(dom, 'They are OK'));
+await waitFor(() => !button(dom, 'They are OK'), 'ok sent');
+ok(true, 'the contact answers that the owner is OK');
+store = dump(dom); dom.window.close();
+
+dom = open('http://localhost/app/#/checkin', as(store, 'owner@example.com'));
+await waitFor(() => /Ayse told us you are OK/.test(text(dom)), 'owner sees ok');
+ok(true, 'the owner sees who said they were OK');
 store = dump(dom); dom.window.close();
 
 // ------------------------------------------------------------------ switch on, report, owner cancels
@@ -248,7 +329,7 @@ store = dump(dom); dom.window.close();
 dom = await signIn(store, 'sister@example.com');
 await goTo(dom, 'trusted', () => button(dom, 'Open their plan'));
 click(dom, button(dom, 'Open their plan'));
-await waitFor(() => $$(dom, '[data-handover]').length === 2, 'handover');
+await waitFor(() => $$(dom, '[data-handover]').length === 4, 'handover');
 const letter = $(dom, '[data-handover=instagram] textarea').value;
 ok(/Eren Test/.test(letter) && /I am Ayse Test, their sister/.test(letter), 'handover letter is signed by the contact');
 ok(/Thank you for everything/.test(text(dom)), 'handover shows the final message');
@@ -351,9 +432,9 @@ dom.window.close();
 
 // ------------------------------------------------------------------ production host with the real key
 dom = open('https://afterstate.test/', {}, false);
-await waitFor(() => $(dom, 'form[data-waitlist=hero]'), 'prod landing');
-await waitFor(() => $$(dom, '#platform-tabs button').length === 7, 'prod tabs');
+await waitFor(() => dom.window.AfterstateApi, 'prod landing');
 ok(dom.window.AfterstateApi.mode === 'supabase', 'with the anon key set, the live site talks to Supabase, not demo');
+ok($(dom, '.hero a[data-start]').getAttribute('href') === '/app/#/signup', 'live start button goes to sign up without demo');
 dom.window.close();
 
 // ------------------------------------------------------------------ legal pages

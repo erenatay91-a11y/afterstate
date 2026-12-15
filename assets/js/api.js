@@ -96,13 +96,20 @@
       profile: async function () { var u = await uid(); return run(sb.from('profiles').select('*').eq('id', u.id).single()); },
       saveName: async function (name) { var u = await uid(); return run(sb.from('profiles').update({ full_name: name }).eq('id', u.id)); },
       checkin: function () { return run(sb.rpc('checkin')); },
+      saveCheckinSettings: async function (days, grace) { var u = await uid(); return run(sb.from('profiles').update({ checkin_days: days, grace_days: grace }).eq('id', u.id)); },
+      checkinByToken: function (token) { return run(sb.rpc('checkin_by_token', { p_token: token })); },
+      contactAlerts: function () { return run(sb.rpc('contact_alerts')); },
+      contactConfirmsOk: function (ownerId) { return run(sb.rpc('contact_confirms_ok', { p_owner: ownerId })); },
       plan: async function () { var u = await uid(); return run(sb.from('plan_items').select('*').eq('owner_id', u.id).order('created_at')); },
       savePlanItem: async function (item) {
         var u = await uid();
         var row = { platform_id: item.platform_id, outcome: item.outcome, account_hint: item.account_hint || null, note: item.note || null };
+        if (item.custom_name) row.custom_name = item.custom_name;
         var existing = await run(sb.from('plan_items').select('id').eq('owner_id', u.id).eq('platform_id', item.platform_id));
         if (existing.length) {
-          return run(sb.from('plan_items').update({ outcome: row.outcome, account_hint: row.account_hint, note: row.note, updated_at: new Date().toISOString() }).eq('id', existing[0].id));
+          var upd = { outcome: row.outcome, account_hint: row.account_hint, note: row.note, updated_at: new Date().toISOString() };
+          if (row.custom_name) upd.custom_name = row.custom_name;
+          return run(sb.from('plan_items').update(upd).eq('id', existing[0].id));
         }
         return run(sb.from('plan_items').insert(row));
       },
@@ -190,6 +197,33 @@
           d.contacts.some(function (c) { return c.owner_id === ownerId && c.status === 'accepted' && c.contact_user_id === u.id; });
       });
     }
+    function newProfile(uid) {
+      return { id: uid, full_name: null, last_checkin_at: now(), checkin_days: 60, grace_days: 14, checkin_token: id(),
+        checkin_reminders: 0, contacts_alerted_at: null, ok_confirmed_by: null };
+    }
+    function resetCheckin(p) { p.last_checkin_at = now(); p.checkin_reminders = 0; p.contacts_alerted_at = null; p.ok_confirmed_by = null; }
+    function aliveUrl(token) { return location.origin + '/alive?' + (mode === 'demo' ? 'demo=1&' : '') + 't=' + token; }
+    // Same steps as checkin_due() in the database.
+    function runDaily(d) {
+      var day = 864e5;
+      Object.keys(d.profiles).forEach(function (uid) {
+        var p = d.profiles[uid]; var u = d.users.find(function (x) { return x.id === uid; });
+        if (!u || p.contacts_alerted_at) return;
+        if (d.requests.some(function (r) { return r.owner_id === uid && r.status === 'verified'; })) return;
+        var due = Date.parse(p.last_checkin_at) + p.checkin_days * day;
+        var t = Date.now();
+        if (t < due) return;
+        if (p.checkin_reminders === 0 || (p.checkin_reminders === 1 && t >= due + p.grace_days * day / 2)) {
+          p.checkin_reminders += 1;
+          mail(d, u.email, 'Are you still there? A quick check from Afterstate', aliveUrl(p.checkin_token));
+        } else if (p.checkin_reminders >= 2 && t >= due + p.grace_days * day) {
+          p.checkin_reminders = 3; p.contacts_alerted_at = now();
+          var cs = d.contacts.filter(function (c) { return c.owner_id === uid && c.status === 'accepted'; });
+          cs.forEach(function (c) { mail(d, c.email, 'Can you check on ' + (p.full_name || 'your friend') + '?', appUrl('#/trusted')); });
+          mail(d, u.email, 'We asked your trusted contacts to check on you', aliveUrl(p.checkin_token));
+        }
+      });
+    }
     function mail(d, to, subject, text) { d.outbox.unshift({ to: to, subject: subject, text: text, at: now() }); }
     var listeners = [];
     function emit(d) { var u = d.users.find(function (x) { return x.id === d.session; }) || null; listeners.forEach(function (cb) { cb(u); }); }
@@ -199,7 +233,7 @@
     if (loginEmail) {
       var d0 = load();
       var u0 = d0.users.find(function (x) { return x.email === loginEmail; });
-      if (!u0) { u0 = { id: id(), email: loginEmail }; d0.users.push(u0); d0.profiles[u0.id] = { id: u0.id, full_name: null, last_checkin_at: now() }; }
+      if (!u0) { u0 = { id: id(), email: loginEmail }; d0.users.push(u0); d0.profiles[u0.id] = newProfile(u0.id); }
       u0.confirmed = true; d0.session = u0.id; save(d0);
       params.delete('demo_login');
       var rest = params.toString();
@@ -232,7 +266,7 @@
           if ((password || '').length < 8) fail('Please choose a password of at least 8 characters.');
           var u = d.users.find(function (x) { return x.email === email; });
           if (u && u.confirmed !== false) fail('This email already has an account. Sign in, or reset your password below if you do not have one yet.');
-          if (!u) { u = { id: id(), email: email }; d.users.push(u); d.profiles[u.id] = { id: u.id, full_name: null, last_checkin_at: now() }; }
+          if (!u) { u = { id: id(), email: email }; d.users.push(u); d.profiles[u.id] = newProfile(u.id); }
           u.password = password; u.confirmed = false;
           mail(d, email, 'Confirm your Afterstate account', signInUrl(next, { demo_login: email }));
           return { confirm: true };
@@ -264,7 +298,38 @@
       signOut: function () { return tx(function (d) { d.session = null; }).then(function () { emit(load()); }); },
       profile: function () { return tx(function (d) { return Object.assign({}, d.profiles[me(d).id]); }); },
       saveName: function (name) { return tx(function (d) { d.profiles[me(d).id].full_name = (name || '').slice(0, 120); }); },
-      checkin: function () { return tx(function (d) { d.profiles[me(d).id].last_checkin_at = now(); }); },
+      checkin: function () { return tx(function (d) { resetCheckin(d.profiles[me(d).id]); }); },
+      saveCheckinSettings: function (days, grace) {
+        return tx(function (d) {
+          if ([30, 60, 90, 180].indexOf(days) < 0 || [7, 14, 30].indexOf(grace) < 0) fail('Please pick one of the offered periods.');
+          var p = d.profiles[me(d).id]; p.checkin_days = days; p.grace_days = grace;
+        });
+      },
+      checkinByToken: function (token) {
+        return tx(function (d) {
+          var uid = Object.keys(d.profiles).find(function (k) { return d.profiles[k].checkin_token === token; });
+          if (!token || !uid) fail('This link was already used or is too old');
+          var p = d.profiles[uid]; resetCheckin(p); p.checkin_token = id();
+          return p.last_checkin_at;
+        });
+      },
+      contactAlerts: function () {
+        return tx(function (d) {
+          var u = me(d);
+          return d.contacts.filter(function (c) { return c.contact_user_id === u.id && c.status === 'accepted' && d.profiles[c.owner_id] && d.profiles[c.owner_id].contacts_alerted_at; })
+            .map(function (c) { var p = d.profiles[c.owner_id]; return { owner_id: c.owner_id, owner_name: p.full_name, alerted_at: p.contacts_alerted_at, last_checkin_at: p.last_checkin_at }; });
+        });
+      },
+      contactConfirmsOk: function (ownerId) {
+        return tx(function (d) {
+          var u = me(d);
+          var c = d.contacts.find(function (x) { return x.owner_id === ownerId && x.contact_user_id === u.id && x.status === 'accepted'; });
+          if (!c) fail('You are not a trusted contact for this plan');
+          var p = d.profiles[ownerId];
+          if (!p || !p.contacts_alerted_at) fail('Nobody asked about this plan');
+          resetCheckin(p); p.ok_confirmed_by = c.name;
+        });
+      },
       plan: function () { return tx(function (d) { var u = me(d); return d.plan.filter(function (p) { return p.owner_id === u.id; }); }); },
       savePlanItem: function (item) {
         return tx(function (d) {
@@ -272,6 +337,7 @@
           var p = d.plan.find(function (x) { return x.owner_id === u.id && x.platform_id === item.platform_id; });
           if (!p) { p = { id: id(), owner_id: u.id, platform_id: item.platform_id, created_at: now() }; d.plan.push(p); }
           p.outcome = item.outcome; p.account_hint = item.account_hint || null; p.note = item.note || null; p.updated_at = now();
+          if (item.custom_name) p.custom_name = String(item.custom_name).slice(0, 80);
         });
       },
       removePlanItem: function (pid) { return tx(function (d) { var u = me(d); d.plan = d.plan.filter(function (x) { return !(x.owner_id === u.id && x.platform_id === pid); }); }); },
@@ -363,6 +429,7 @@
           var u = me(d); var r = d.requests.find(function (x) { return x.id === rid && x.owner_id === u.id && x.status === 'pending'; });
           if (!r) fail('Request not found');
           r.status = 'cancelled'; r.decision_note = 'Cancelled by the plan owner';
+          resetCheckin(d.profiles[u.id]);
         });
       },
       released: function (ownerId) {
@@ -413,6 +480,13 @@
       demo: {
         outbox: function () { return load().outbox; },
         settings: function (patch) { var d = load(); Object.assign(d.settings, patch); save(d); },
+        // Moves time forward for every plan in this browser, then runs the daily check.
+        skipDays: function (days) {
+          var d = load(); var ms = days * 864e5;
+          Object.keys(d.profiles).forEach(function (k) { var p = d.profiles[k]; p.last_checkin_at = new Date(Date.parse(p.last_checkin_at) - ms).toISOString(); });
+          save(d);
+        },
+        runDaily: function () { var d = load(); runDaily(d); save(d); },
         makeMeAdmin: function () { var d = load(); var u = me(d); if (d.admins.indexOf(u.id) < 0) d.admins.push(u.id); save(d); },
         reset: function () { localStorage.removeItem(KEY); }
       }
@@ -422,7 +496,7 @@
   function closedApi() {
     var msg = 'Sign up opens soon.';
     function no() { return Promise.reject(Object.assign(new Error(msg), { userMessage: msg })); }
-    return { mode: 'closed', appUrl: appUrl, joinWaitlist: no, sendMagicLink: no, settings: function () { return Promise.resolve({ verification_enabled: false, payments_enabled: false }); },
+    return { mode: 'closed', appUrl: appUrl, joinWaitlist: no, sendMagicLink: no, checkinByToken: no, settings: function () { return Promise.resolve({ verification_enabled: false, payments_enabled: false }); },
       user: function () { return Promise.resolve(null); }, onAuth: function () {} };
   }
 

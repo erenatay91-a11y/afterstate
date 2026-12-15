@@ -1,21 +1,24 @@
-// Sends the two emails Afterstate needs beyond sign in:
+// Sends the emails Afterstate needs beyond sign in:
 //   invite             to a trusted contact, when the plan owner adds them
 //   release_requested  to the plan owner (and the review inbox), when someone reports their death
-// Deploy: supabase functions deploy notify
-// Secrets: supabase secrets set RESEND_API_KEY=... SITE_URL=https://afterstate.xyz MAIL_FROM="Afterstate <hello@notify.afterstate.xyz>" REVIEW_ALERT_EMAIL=...
+//   daily check ins    called once a day by Supabase Cron with the x-cron-secret header:
+//                      "are you still there?" reminders, then "can you check on them?" to trusted contacts
+// Deploy: supabase functions deploy notify (or paste this file in the dashboard editor)
+// Secrets: RESEND_API_KEY, SITE_URL=https://afterstate.xyz, REVIEW_ALERT_EMAIL, CRON_SECRET, optional MAIL_FROM
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 const SITE_URL = (Deno.env.get('SITE_URL') ?? 'https://afterstate.xyz').replace(/\/$/, '');
 const FROM = Deno.env.get('MAIL_FROM') ?? 'Afterstate <hello@notify.afterstate.xyz>';
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
 const REVIEW_ALERT_EMAIL = Deno.env.get('REVIEW_ALERT_EMAIL') ?? '';
+const CRON_SECRET = Deno.env.get('CRON_SECRET') ?? '';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const json = (body: unknown, status = 200) =>
@@ -44,6 +47,65 @@ async function send(to: string, subject: string, html: string) {
   if (!r.ok) throw new Error(`Resend error ${r.status}: ${await r.text()}`);
 }
 
+type Due = { action: string; owner_id: string; owner_name: string | null; to_email: string; to_name: string | null; token: string | null; checkin_days: number; grace_days: number; contacts: number };
+
+// Constant time comparison, so the secret cannot be guessed one character at a time.
+function same(a: string, b: string) {
+  if (!a || !b || a.length !== b.length) return false;
+  let x = 0;
+  for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return x === 0;
+}
+
+async function dailyCheckins(admin: ReturnType<typeof createClient>) {
+  const { data, error } = await admin.rpc('checkin_due');
+  if (error) throw error;
+  const rows = (data ?? []) as Due[];
+  let sent = 0, failed = 0;
+  for (const r of rows) {
+    const owner = r.owner_name || 'your friend';
+    try {
+      if (r.action === 'reminder') {
+        await send(r.to_email, 'Are you still there? A quick check from Afterstate', layout(
+          'Are you still there?',
+          [
+            r.owner_name ? `Hi ${esc(r.owner_name)},` : 'Hi,',
+            `You asked us to check on you every ${r.checkin_days} days. Please press the button so we know you are fine. That is all.`,
+            `If we do not hear from you within ${r.grace_days} days, we will ask your trusted contacts whether you are OK. They will not see your plan.`,
+          ],
+          { href: `${SITE_URL}/alive?t=${r.token}`, label: 'I’m still here' },
+        ));
+      } else if (r.action === 'contacts_alert') {
+        await send(r.to_email, `Can you check on ${r.owner_name || 'them'}?`, layout(
+          `We haven’t heard from ${owner}`,
+          [
+            r.to_name ? `Hi ${esc(r.to_name)},` : 'Hi,',
+            `${esc(owner)} named you as a trusted contact on Afterstate. They have not answered our check ins for a while, so we are asking you: are they OK?`,
+            'If they are fine, open Afterstate and press “They are OK”, or ask them to sign in. If something has happened, you can let us know there too. Nothing of their plan is shared with you now.',
+          ],
+          { href: `${SITE_URL}/app/#/trusted`, label: 'Open Afterstate' },
+        ));
+      } else if (r.action === 'owner_final') {
+        await send(r.to_email, 'We asked your trusted contacts to check on you', layout(
+          'We asked your trusted contacts to check on you',
+          [
+            r.contacts > 0
+              ? 'You did not answer our check ins, so we emailed your trusted contacts to ask whether you are OK. They cannot see your plan.'
+              : 'You did not answer our check ins. You have no trusted contact who accepted, so nobody was asked.',
+            'If you are fine, press the button and everything goes back to normal.',
+          ],
+          { href: `${SITE_URL}/alive?t=${r.token}`, label: 'I’m still here' },
+        ));
+      }
+      sent++;
+    } catch (e) {
+      console.error('check in mail failed', r.action, e);
+      failed++;
+    }
+  }
+  return { due: rows.length, sent, failed };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ sent: false, reason: 'Method not allowed' }, 405);
@@ -51,6 +113,14 @@ Deno.serve(async (req) => {
   const auth = req.headers.get('Authorization') ?? '';
   const asUser = createClient(SUPABASE_URL, ANON, { global: { headers: { Authorization: auth } } });
   const admin = createClient(SUPABASE_URL, SERVICE);
+
+  // The daily job from Supabase Cron. No user is signed in; the secret header proves it is the job.
+  const cronHeader = req.headers.get('x-cron-secret') ?? '';
+  if (cronHeader) {
+    if (!same(cronHeader, CRON_SECRET)) return json({ ok: false, reason: 'Not allowed' }, 403);
+    try { return json({ ok: true, ...(await dailyCheckins(admin)) }); }
+    catch (e) { console.error(e); return json({ ok: false, reason: 'Daily check failed' }, 500); }
+  }
   const { data: { user } } = await asUser.auth.getUser();
   if (!user) return json({ sent: false, reason: 'Please sign in again.' }, 401);
 
