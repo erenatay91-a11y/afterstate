@@ -121,3 +121,4 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .motion.calm [data-reveal],.motion.calm .pi[data-reveal],.motion.calm .ft[data-reveal],.motion.calm .si[data-reveal],.motion.calm .bh[data-reveal]{transform:none;filter:none;transition:opacity 1.1s ease;transition-delay:var(--d,0s)}
 .motion.calm .si .dot,.motion.calm .fm img{transform:none;transition:none}
 .readline{position:fixed;left:0;top:0;height:3px;width:100%;background:var(--a);transform-origin:0 50%;transform:scaleX(0);z-index:60;pointer-events:none;opacity:.9}
+.build{opacity:.45;margin-left:8px;text-transform:none;letter-spacing:0}

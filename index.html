@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-motion>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -12,8 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Afterstate">
 <meta name="twitter:card" content="summary">
-<script>(function(){try{var q=location.search,k='afterstate_font';if(/[?&]font=new\b/.test(q))sessionStorage.removeItem(k);if(/[?&]font=old\b/.test(q))sessionStorage.setItem(k,'old');if(sessionStorage.getItem(k)==='old')document.documentElement.classList.add('font-old')}catch(e){}})()</script>
-<script>(function(){try{var d=document.documentElement;if('IntersectionObserver' in window){d.classList.add('motion');if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('calm');setTimeout(function(){if(!window.__afterstateMotion)d.classList.remove('motion','calm')},3000)}}catch(e){}})()</script>
+<script src="/assets/js/head.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -94,7 +93,7 @@
 
 <footer class="foot">
 <div class="wrap">
-<span>Afterstate · Digital estate planning</span>
+<span>Afterstate · Digital estate planning <span class="build">build 6.5</span></span>
 <nav aria-label="Legal"><a href="/platforms">Platforms</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/kvkk">KVKK</a><a href="#" data-contact hidden>Contact</a></nav>
 </div>
 </footer>
@@ -104,6 +103,6 @@
 <script src="/assets/vendor/supabase-js-2.120.0.js"></script>
 <script src="/assets/js/api.js"></script>
 <script src="/assets/js/landing.js"></script>
-<script src="/assets/js/motion.js"></script>
+<script src="/assets/js/motion.js?v=6.5"></script>
 </body>
 </html>

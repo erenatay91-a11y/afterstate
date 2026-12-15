@@ -504,6 +504,14 @@ for (const page of ['privacy', 'terms', 'kvkk']) {
   dom.window.close();
 }
 
+// ------------------------------------------------------------------ security policy
+// vercel.json allows scripts from the site only (script-src 'self'), so inline scripts never run in a real browser.
+for (const page of ['index.html', 'platforms.html', 'alive.html', 'app/index.html', 'privacy.html', 'terms.html', 'kvkk.html']) {
+  const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+  ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html) && !/\son[a-z]+="/.test(html), page + ' has no inline scripts the security policy would block');
+}
+ok(/script-src 'self'/.test(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')), 'security policy still allows only the site\'s own scripts');
+
 const real = errors.filter((e) => !/^alert:/.test(e));
 if (real.length) { console.error('Page errors:\n' + real.join('\n')); process.exit(1); }
 console.log(`\nALL ${passed} E2E CHECKS PASSED`);
