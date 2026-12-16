@@ -717,13 +717,40 @@
   }
 
   // ---------------------------------------------------------------- account
-  function accountView() {
+  // Founding membership: shown once payments are on (or in sandbox test mode), or when the person has bought.
+  async function membershipBox() {
+    var co = window.AfterstateCheckout;
+    if (!co || api.mode !== 'supabase') return null;
+    var bought = [];
+    try { bought = await api.purchases(co.environment); } catch (e) { bought = []; }
+    if (bought.length) {
+      return el('div', { class: 'box', 'data-member': '' }, [
+        el('h2', { style: 'margin:0', text: 'Founding member' }),
+        el('p', { class: 'small', style: 'margin:6px 0 0', text: 'You bought Afterstate on ' + date(bought[bought.length - 1].occurred_at) + '. Thank you for being one of the first.' + (co.environment === 'sandbox' ? ' (Sandbox test purchase.)' : '') })
+      ]);
+    }
+    if (!state.settings.payments_enabled && !co.testMode()) return null;
+    var bm = msgEl();
+    var buy = el('button', { type: 'button', class: 'bp', text: 'Buy now · 49 USD', onclick: function () {
+      bm.textContent = '';
+      busy(buy, function () { return co.open(state.user).catch(function (e) { say(bm, errText(e)); }); });
+    } });
+    return el('div', { class: 'box', 'data-member': '' }, [
+      el('h2', { style: 'margin:0', text: 'Founding price' }),
+      el('p', { class: 'small', style: 'margin:6px 0 12px', text: 'One payment of 49 USD, with no subscription. The price goes up to 99 USD after launch.' + (co.environment === 'sandbox' ? ' Test mode: Paddle sandbox, use a test card.' : '') }),
+      buy, bm
+    ]);
+  }
+
+  async function accountView() {
     var m = msgEl();
+    var member = await membershipBox();
     var del = el('button', { type: 'button', class: 'bl danger', text: 'Delete my account', onclick: function () {
       if (prompt('This deletes your plan, contacts and message for good. Type DELETE to confirm.') !== 'DELETE') return;
       busy(del, async function () { try { await api.deleteAccount(); state.user = null; location.href = '/'; } catch (err) { say(m, errText(err)); } });
     } });
     var nodes = header('Account', h1('Your account', ''), 'Signed in as ' + state.user.email + '.');
+    if (member) nodes.push(member);
     nodes.push(nameBox());
     nodes.push(el('div', { class: 'box' }, [
       el('h2', { style: 'margin:0', text: 'Password' }),
@@ -829,7 +856,7 @@
       else if (name === 'trusted') await trustedView();
       else if (name === 'invite') await inviteView(parts[1]);
       else if (name === 'handover') await handoverView(parts[1]);
-      else if (name === 'account') accountView();
+      else if (name === 'account') await accountView();
       else if (name === 'set-password') setPasswordView(true);
       else if (name === 'password') setPasswordView(false);
       else if (name === 'admin') await adminView();

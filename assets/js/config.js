@@ -8,8 +8,14 @@ window.AFTERSTATE_CONFIG = {
   price: '$99',
   // Optional launch price for the first people on the waitlist, for example '$49'. Leave empty to hide it.
   foundingPrice: '$49',
-  // Payment link from the payment provider. Only used when payments are switched on in the database.
-  checkoutUrl: '',
+  // Paddle checkout. Everything that changes when going live is here:
+  //   environment 'sandbox' -> 'production', the test_ client side token -> the live_ one, the sandbox price id -> the live one.
+  // The client side token is meant to be public (it can only open checkouts). The webhook secret never goes here.
+  paddle: {
+    environment: 'sandbox',
+    clientToken: 'test_e50073df9089d21b77ff3bb0da6',
+    priceId: 'pri_01m9z6q7dtx53aab07dtrx5qqt'
+  },
   // Address people can write to. Shown in the footer and the legal pages once filled in.
   contactEmail: 'hello@afterstate.xyz'
 };
