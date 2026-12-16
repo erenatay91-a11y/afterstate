@@ -268,3 +268,8 @@ body{overflow-x:clip}
 /* build 7.1: horizon mark beside the wordmark */
 .logo{display:inline-flex;align-items:center;gap:.22em}
 .logo-mark{display:block;height:.62em;width:auto;flex-shrink:0;transform:translateY(.04em)}
+/* Pricing page */
+.price-box{border:1px solid var(--r);padding:clamp(22px,3vw,36px);margin:28px 0 8px;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.06))}
+.price-box h2{margin-top:22px}
+.price{font-family:'EB Garamond',serif;font-size:clamp(44px,6vw,64px);line-height:1;margin:0 0 12px;color:var(--ink)}
+.price .small{font-size:13px;letter-spacing:1px;text-transform:uppercase;vertical-align:middle}
