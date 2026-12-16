@@ -10,10 +10,8 @@
 
   async function start() {
     var test = co.environment === 'sandbox';
-    if (!co.buyVisible()) return; // pilot text stays as it is
+    if (!co.buyVisible()) return; // payments switched off: the Buy box stays hidden
 
-    var pilot = document.querySelector('[data-pilot]');
-    if (pilot) pilot.hidden = true;
     box.hidden = false;
     $('[data-buy-test]').hidden = !test;
 

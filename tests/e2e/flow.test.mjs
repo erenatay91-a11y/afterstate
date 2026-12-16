@@ -630,6 +630,8 @@ dom.window.close();
     ok(/within 30 days of starting/.test(h) && /We email you twice before that/.test(h), f + ' explains that unpaid free plans are deleted after 30 days, with two emails first');
   }
   ok(/up to 3 accounts/.test(fs.readFileSync(path.join(ROOT, 'pricing.html'), 'utf8')), 'pricing names the 3 account free plan');
+  ok(!/Payments are not open|data-pilot/.test(fs.readFileSync(path.join(ROOT, 'pricing.html'), 'utf8')), 'pricing no longer says payments are closed for the pilot');
+  ok(!/payments, may be switched off|12\. Pilot/.test(fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8')), 'terms no longer say payments may be switched off for the pilot');
 }
 
 // ------------------------------------------------------------------ production host with the real key
