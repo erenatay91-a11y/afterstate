@@ -179,3 +179,18 @@ Bilinmesi gerekenler:
 Ayarlar (`public.app_settings`, Table Editor'dan da değişir): `free_account_limit` (3), `free_days` (30), `free_first_warning_day` (23), `free_last_warning_day` (29), `free_cleanup_mode` (dry_run), `count_sandbox_purchases` (false; sandbox test alımlarını ödeme saymak için true).
 
 Silinen: ödemeyen hesabın planı, final mesajı, kendi güvenilir kişileri ve hesabın kendisi. Biri onu güvenilir kişi olarak kabul ettiyse hesap kalır, sadece kendi planı silinir. Açık bir ölüm bildirimi olan hesaplara dokunulmaz. Eski migration'lar tekrar çalıştırılırsa bu dosyayı en son tekrar çalıştır.
+
+## Hoş geldin maili ve üyelik sertifikası (PR: afterstate-v7.12-welcome-certificate)
+
+Ödeme tamamlanınca alıcıya bir kez "Welcome, founding member" maili gider (kurucu fiyattan sonra "Welcome to Afterstate"). Ekinde tek sayfalık PDF sertifika vardır: ad, üyelik tarihi, kabartmalı mühür ve Afterstate imzası. Numara ya da kod yoktur, üye sayısı belli olmaz. Mail `paddle-webhook` fonksiyonundan Resend ile gider, gönderen `hello@notify.afterstate.xyz`, yanıtlar `hello@afterstate.xyz` adresine düşer. Aynı ödeme için Paddle bildirimi tekrar gelse de mail ikinci kez gitmez (`purchases.welcome_sent_at`).
+
+Birleştirdikten sonra (Vercel siteyi yayınlayınca, çünkü fonksiyon yazı tiplerini `https://afterstate.xyz/assets/fonts/` adresinden alır):
+
+1. Supabase > SQL Editor > New query. `supabase/migrations/20261216170000_welcome_email.sql` dosyasının tamamını yapıştır, Run. Bugüne kadarki ödemeler "gönderildi" sayılır, onlara geriye dönük mail gitmez.
+2. Supabase > Edge Functions > `paddle-webhook` > Code. `supabase/functions/paddle-webhook/index.ts` dosyasının yeni halini tamamen yapıştır, Deploy. Details sekmesinde "Verify JWT with legacy secret" kapalı kalmalı.
+3. Secrets: `RESEND_API_KEY` ve `SITE_URL` zaten `notify` için girildi, Supabase secret'ları tüm fonksiyonlarda ortaktır. Edge Functions > Secrets ekranında ikisinin de listede olduğunu kontrol et, başka bir şey ekleme.
+4. Dene: `https://afterstate.xyz/pricing?checkout=test` ile kendi hesabından sandbox ödemesi yap (kart `4242 4242 4242 4242`). Konu satırı "[Test] Welcome, founding member" olan mail, sertifika ekiyle kendi adresine gelmeli. Paddle > Notifications > View logs: 200. 500 "Saved, welcome email failed" görürsen Supabase > Edge Functions > paddle-webhook > Logs ekranındaki satırı bana gönder.
+
+Notlar:
+* Kurucu fiyat sonrası yeni bir Paddle fiyatı açılınca o fiyattan alanlar normal üye sertifikası alır. Kurucu fiyatın listesi kodda (canlı ve sandbox fiyat). Değiştirmek gerekirse Supabase secret `FOUNDING_PRICE_IDS` (virgülle ayrılmış fiyat id'leri).
+* Sertifikadaki ad, Account sayfasındaki ad (full name). Boşsa ya da Latin dışı bir alfabeyle yazılmışsa sertifikada e-posta adresi yazar.
