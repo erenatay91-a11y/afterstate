@@ -11,5 +11,5 @@ window.AFTERSTATE_CONFIG = {
   // Payment link from the payment provider. Only used when payments are switched on in the database.
   checkoutUrl: '',
   // Address people can write to. Shown in the footer and the legal pages once filled in.
-  contactEmail: 'eren@afterstate.xyz'
+  contactEmail: 'hello@afterstate.xyz'
 };

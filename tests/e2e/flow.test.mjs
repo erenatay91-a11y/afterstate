@@ -542,9 +542,9 @@ ok($(dom, '.hero a[data-start]').getAttribute('href') === '/app/#/signup', 'live
 dom.window.close();
 
 // ------------------------------------------------------------------ legal pages
-for (const page of ['privacy', 'terms', 'kvkk']) {
+for (const page of ['privacy', 'terms', 'kvkk', 'refund', 'pricing']) {
   dom = open('https://afterstate.test/' + page);
-  ok(/DRAFT|TASLAK/.test(text(dom)), page + ' page exists and is marked as a draft');
+  ok(!/DRAFT|TASLAK/.test(text(dom)) && /hello@afterstate\.xyz/.test(text(dom)), page + ' page exists, is final and lists the contact address');
   dom.window.close();
 }
 
