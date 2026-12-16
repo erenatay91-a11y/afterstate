@@ -2,7 +2,9 @@
 // the site's security policy (vercel.json) allows no inline scripts, which is why inline versions never ran.
 (function () {
   var d = document.documentElement;
-  window.AFTERSTATE_BUILD = '7.10';
+  window.AFTERSTATE_BUILD = '7.11';
+  // Vercel Web Analytics queue, so calls made before /_vercel/insights/script.js loads are kept (it is cookieless).
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   try {
     // Font comparison: ?font=old shows the earlier typewriter font, ?font=new goes back.
     var q = location.search, k = 'afterstate_font';
