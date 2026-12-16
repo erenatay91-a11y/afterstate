@@ -3,6 +3,8 @@
 //   release_requested  to the plan owner (and the review inbox), when someone reports their death
 //   daily check ins    called once a day by Supabase Cron with the x-cron-secret header:
 //                      "are you still there?" reminders, then "can you check on them?" to trusted contacts
+//   free plan clean up in the same daily call: the two warnings before an unpaid free plan is deleted.
+//                      Nothing is sent while app_settings.free_cleanup_mode is 'dry_run' (the start) or 'off'.
 // Deploy: supabase functions deploy notify (or paste this file in the dashboard editor)
 // Secrets: RESEND_API_KEY, SITE_URL=https://afterstate.xyz, REVIEW_ALERT_EMAIL, CRON_SECRET, optional MAIL_FROM
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
@@ -106,6 +108,50 @@ async function dailyCheckins(admin: ReturnType<typeof createClient>) {
   return { due: rows.length, sent, failed };
 }
 
+type Cleanup = { action: string; user_id: string; email: string; full_name: string | null; scope: 'account' | 'plan'; delete_on: string; free_days: number; mode: string };
+
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+// Unpaid free plans: warn twice, then the database deletes them. In dry run this only logs the list.
+async function freeCleanup(admin: ReturnType<typeof createClient>) {
+  const { data, error } = await admin.rpc('free_cleanup');
+  if (error) throw error;
+  const rows = (data ?? []) as Cleanup[];
+  const counts: Record<string, number> = {};
+  for (const r of rows) counts[r.action] = (counts[r.action] ?? 0) + 1;
+  if (rows.length && rows[0].mode === 'dry_run') {
+    console.log('free plan clean up, dry run (nothing sent or deleted):', JSON.stringify(rows.map((r) => ({ action: r.action, user: r.user_id, scope: r.scope, delete_on: r.delete_on }))));
+    return { mode: 'dry_run', ...counts };
+  }
+  let sent = 0, failed = 0;
+  for (const r of rows) {
+    if (r.action !== 'warning_1' && r.action !== 'warning_2') continue;
+    const last = r.action === 'warning_2';
+    const what = r.scope === 'plan' ? 'your plan' : 'your account and its plan';
+    try {
+      await send(r.email, last ? 'Tomorrow we delete your free Afterstate plan' : `Your free Afterstate plan will be deleted on ${day(r.delete_on)}`, layout(
+        last ? 'Your free plan is deleted tomorrow' : 'Keep your plan?',
+        [
+          r.full_name ? `Hi ${esc(r.full_name)},` : 'Hi,',
+          `Free plans on Afterstate are kept for ${r.free_days} days. Unless you buy Afterstate, we will delete ${what} on ${day(r.delete_on)}.`,
+          r.scope === 'plan'
+            ? 'Your account itself stays, because someone named you as their trusted contact.'
+            : 'If you no longer want it, you do not need to do anything.',
+          'One payment keeps your plan and adds what the free plan leaves out: any number of accounts, check ins, and trusted contacts who receive your wishes.',
+        ],
+        { href: `${SITE_URL}/pricing`, label: 'Keep my plan' },
+      ));
+      sent++;
+    } catch (e) {
+      console.error('free plan warning failed', r.action, e);
+      failed++;
+      // Forget the warning, so tomorrow's run sends it again and the deletion waits for it.
+      await admin.rpc('free_warning_failed', { p_user: r.user_id, p_stage: last ? 2 : 1 });
+    }
+  }
+  return { mode: rows[0]?.mode ?? 'nothing due', ...counts, sent, failed };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ sent: false, reason: 'Method not allowed' }, 405);
@@ -118,8 +164,13 @@ Deno.serve(async (req) => {
   const cronHeader = req.headers.get('x-cron-secret') ?? '';
   if (cronHeader) {
     if (!same(cronHeader, CRON_SECRET)) return json({ ok: false, reason: 'Not allowed' }, 403);
-    try { return json({ ok: true, ...(await dailyCheckins(admin)) }); }
-    catch (e) { console.error(e); return json({ ok: false, reason: 'Daily check failed' }, 500); }
+    let checkins: unknown, cleanup: unknown;
+    try { checkins = await dailyCheckins(admin); }
+    catch (e) { console.error(e); checkins = { error: 'Daily check failed' }; }
+    try { cleanup = await freeCleanup(admin); }
+    catch (e) { console.error(e); cleanup = { error: 'Free plan clean up failed' }; }
+    const ok = !(checkins as any)?.error && !(cleanup as any)?.error;
+    return json({ ok, ...(checkins as object), free_plans: cleanup }, ok ? 200 : 500);
   }
   const { data: { user } } = await asUser.auth.getUser();
   if (!user) return json({ sent: false, reason: 'Please sign in again.' }, 401);
@@ -135,6 +186,8 @@ Deno.serve(async (req) => {
         .eq('id', body.contact_id).eq('owner_id', user.id).maybeSingle();
       if (!c) return json({ sent: false, reason: 'Contact not found' }, 404);
       if (c.status !== 'invited') return json({ sent: false, reason: 'Already answered' }, 409);
+      const { data: member } = await admin.rpc('member_of', { p_user: user.id });
+      if (!member) return json({ sent: false, reason: 'Trusted contacts come with the full plan. Buy Afterstate to invite someone.' }, 402);
       if (c.invite_sent_at && Date.now() - Date.parse(c.invite_sent_at) < 3600_000) {
         return json({ sent: false, reason: 'An invitation was sent in the last hour.' }, 429);
       }

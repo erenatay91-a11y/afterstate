@@ -37,6 +37,8 @@ insert into auth.users (id, email) values
 insert into public.admins (user_id) values
   ('00000000-0000-0000-0000-0000000000d1'), ('00000000-0000-0000-0000-0000000000d2');
 select pg_temp.check((select count(*) from public.profiles) = 5, 'profile created for every new user');
+-- These owners bought the full plan (the free plan has no trusted contacts or check ins).
+insert into public.purchases (transaction_id, user_id, status, environment) values ('txn_paid0a', '00000000-0000-0000-0000-00000000000a', 'completed', 'production');
 
 
 -- Anonymous visitor: waitlist only

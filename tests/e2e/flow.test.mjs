@@ -568,6 +568,54 @@ dom.window.close();
   pd.window.close();
 }
 
+// ------------------------------------------------------------------ free plan
+// Someone who has not bought: 3 accounts at most, no trusted contacts, no check ins, and a Buy prompt.
+{
+  let fd = await signIn({}, 'free@example.com');
+  await waitFor(() => $(fd, '.picks'), 'setup for the free member');
+  click(fd, await waitFor(() => $(fd, '#demo button[data-demo-plan]'), 'demo plan switch'));
+  await waitFor(() => $(fd, '[data-free-note]'), 'free note in setup');
+  ok(/up to 3 accounts/.test($(fd, '[data-free-note]').textContent), 'setup tells a free member they can pick up to 3 accounts');
+  for (const id of ['instagram', 'gmail', 'netflix', 'facebook']) { const cb = $(fd, `[data-pick=${id}] input`); cb.checked = true; cb.dispatchEvent(new fd.window.Event('change')); }
+  ok(!$(fd, '[data-pick=facebook] input').checked && /free plan holds up to 3 accounts/.test(text(fd)), 'a fourth pick is refused with the reason');
+  click(fd, button(fd, 'Next →'));
+  await waitFor(() => $(fd, '[data-setup-free-contact]'), 'free contact step');
+  ok(!$(fd, 'main input[type=email]') && $(fd, '[data-setup-free-contact] [data-buy-upsell]'), 'the contact step explains trusted contacts come with the full plan, with a Buy button and no invite form');
+  click(fd, button(fd, 'Next →', $(fd, '[data-setup-free-contact]')));
+  await waitFor(() => $(fd, 'button[data-setup-finish]'), 'free check in step');
+  ok(/Check ins start once you buy/.test(text(fd)), 'the check in step says check ins start after buying');
+  click(fd, $(fd, 'button[data-setup-finish]'));
+  await waitFor(() => $(fd, '[data-free-plan]') && /3 of 3 accounts/.test($(fd, '[data-free-plan]').textContent), 'free plan banner');
+  ok(/we delete this free plan and your account/.test($(fd, '[data-free-plan]').textContent) && $(fd, '[data-upsell=plan] [data-buy-upsell]'), 'the plan shows 3 of 3 used, the delete date and a Buy button');
+  const box = await waitFor(() => $(fd, '[data-platform=facebook]') || (click(fd, $(fd, '.app .tabs button[data-cat=top]')), null), 'facebook box');
+  const cb = box.querySelector('input[type=checkbox]'); cb.checked = true; cb.dispatchEvent(new fd.window.Event('change'));
+  ok(!cb.checked && /free plan holds up to 3 accounts/.test(box.textContent), 'ticking a fourth account is refused with the reason, right on that account');
+  let refused = '';
+  try { await fd.window.AfterstateApi.savePlanItem({ platform_id: 'facebook', outcome: 'delete' }); } catch (e) { refused = e.message; }
+  ok(/free plan holds up to 3 accounts/.test(refused) && db(dump(fd)).plan.filter((i) => i.platform_id === 'facebook').length === 0, 'the limit holds behind the page too');
+  refused = '';
+  try { await fd.window.AfterstateApi.addContact({ name: 'Sis', email: 'sis@example.com', relationship: '' }); } catch (e) { refused = e.message; }
+  ok(/Trusted contacts come with the full plan/.test(refused), 'a free member cannot invite a trusted contact, even behind the page');
+  await goTo(fd, 'contacts', () => $(fd, '[data-upsell=contacts]'));
+  ok(!$(fd, 'main input[type=email]') && $(fd, '[data-upsell=contacts] [data-buy-upsell]'), 'contacts page shows the full plan note with Buy, and no invite form');
+  await goTo(fd, 'checkin', () => $(fd, '[data-upsell=checkin]'));
+  ok(/do not send check in emails/.test($(fd, '[data-upsell=checkin]').textContent), 'check ins page says no emails go out on the free plan');
+  await goTo(fd, 'account', () => $(fd, '[data-member=free]'));
+  ok(/Up to 3 accounts/.test($(fd, '[data-member=free]').textContent) && $(fd, '[data-member=free] [data-buy-upsell]') && /Free plan/.test($(fd, '.acct').textContent), 'account shows the free plan, its limits and a Buy button');
+  click(fd, $(fd, '#demo button[data-demo-plan]'));
+  await waitFor(() => /Plan: paid/.test($(fd, '#demo button[data-demo-plan]').textContent), 'back to paid');
+  await goTo(fd, 'plan', () => $(fd, '[data-plan-count]'));
+  ok(!$(fd, '[data-free-plan]') && !$(fd, '[data-upsell]'), 'after buying, the plan shows no limit or Buy prompt');
+  await fd.window.AfterstateApi.savePlanItem({ platform_id: 'facebook', outcome: 'delete' });
+  ok(db(dump(fd)).plan.filter((i) => i.owner_id === db(dump(fd)).session).length === 4, 'after buying, a fourth account saves');
+  fd.window.close();
+  for (const f of ['pricing.html', 'terms.html', 'privacy.html']) {
+    const h = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\s+/g, ' ');
+    ok(/within 30 days of starting/.test(h) && /We email you twice before that/.test(h), f + ' explains that unpaid free plans are deleted after 30 days, with two emails first');
+  }
+  ok(/up to 3 accounts/.test(fs.readFileSync(path.join(ROOT, 'pricing.html'), 'utf8')), 'pricing names the 3 account free plan');
+}
+
 // ------------------------------------------------------------------ production host with the real key
 dom = open('https://afterstate.test/', {}, false);
 await waitFor(() => dom.window.AfterstateApi, 'prod landing');
