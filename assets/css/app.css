@@ -148,3 +148,174 @@
 .set-inline .bp{flex:1 1 100%;justify-content:center}
 .set-r .bl{width:100%;justify-content:center}
 }
+
+/* build 7.9: one type system for every signed in page.
+   EB Garamond: page titles, section titles, big figures, platform names and your own words (final message, notes).
+   Inter: everything you read to act or type into: labels, help text, options, checklists, inputs, letters, buttons.
+   Small uppercase Inter (11px, wide tracking) only for labels above things. */
+.app{--rad:16px;--rad-s:10px;--line:rgba(14,14,14,.14)}
+.app h1{font-size:clamp(40px,5vw,64px);line-height:1.02}
+.app h2,.app .box h2,.app .set h2,.app .ck-card h2,.app .ck-flow h2,.app .danger-zone h2{font-size:clamp(24px,2.2vw,30px);line-height:1.15}
+.app .lbl,.app .num,.app .field>span,.app .chipset legend{font-family:var(--ui);font-size:11px;font-weight:500;letter-spacing:1.6px;text-transform:uppercase;line-height:1.5}
+.app .lbl{color:var(--m)}
+.app .lead{font-size:clamp(19px,1.7vw,22px);max-width:640px;margin-bottom:clamp(24px,3vw,36px)}
+.app .small{font-size:13.5px;line-height:1.65}
+.app p.small{max-width:640px}
+.app .note{font-size:12.5px;letter-spacing:0;line-height:1.6}
+
+/* Cards: one radius, one border, one padding everywhere */
+.app .box,.app .ck-hero,.app .acct,.app .danger-zone,.app .dash-hero,.app .tile,.app .acard{border-radius:var(--rad);border-color:var(--r)}
+.app .box{background:rgba(255,255,255,.4);padding:clamp(20px,2.4vw,28px);margin-bottom:12px}
+.app .box.on{border-color:rgba(200,64,26,.38)}
+.app .ck-hero,.app .acct{overflow:hidden}
+
+/* Forms: Inter in every field, same height, soft corners */
+.app .field{gap:8px;margin-top:16px}
+.app .field input,.app .field textarea,.app .field select,.app .set-inline input,.app .search,.app .form input{font-family:var(--ui);font-size:15px;line-height:1.5;min-height:48px;padding:11px 14px;border:1px solid var(--r);border-radius:var(--rad-s);background:rgba(255,255,255,.72);color:var(--ink);transition:border-color .15s ease,box-shadow .15s ease}
+.app .field textarea{min-height:120px}
+.app .field input:focus,.app .field textarea:focus,.app .field select:focus,.app .set-inline input:focus,.app .search:focus,.app .form input:focus{outline:none;border-color:var(--a);box-shadow:0 0 0 3px rgba(200,64,26,.12)}
+.app ::placeholder{color:rgba(14,14,14,.38)}
+.app .field select{appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238a8070' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center}
+.app textarea.msg-body{font-family:'EB Garamond',Georgia,serif;font-size:20px;line-height:1.6;padding:18px 20px}
+
+/* Buttons: same heights, soft corners */
+.app .bp,.app .bl{border-radius:var(--rad-s);min-height:48px;font-family:var(--ui);font-size:12px;font-weight:500;letter-spacing:1.3px;text-transform:uppercase;padding:0 20px;gap:8px;justify-content:center}
+.app .bp.bs,.app .bl{min-height:44px}
+.app .bl{background:rgba(255,255,255,.5);border-color:var(--r)}
+.app .bl:hover{background:#fff}
+.app .bl.danger{background:transparent}
+.app .bl[disabled]{opacity:.45;cursor:not-allowed}
+.app .linkbtn{font-family:var(--ui);font-size:14px}
+
+/* Checkboxes and radios drawn in the brand, not the browser's blue */
+.app input[type=checkbox],.app input[type=radio]{appearance:none;-webkit-appearance:none;flex-shrink:0;width:20px;height:20px;margin:0;border:1.5px solid rgba(14,14,14,.28);background:#fff;cursor:pointer;display:inline-grid;place-content:center;transition:background .15s ease,border-color .15s ease}
+.app input[type=checkbox]{border-radius:6px}
+.app input[type=radio]{border-radius:50%}
+.app input[type=checkbox]::before{content:"";width:11px;height:11px;transform:scale(0);transition:transform .12s ease;background:#fff;clip-path:polygon(14% 44%,0 59%,40% 100%,100% 22%,86% 8%,39% 72%)}
+.app input[type=radio]::before{content:"";width:8px;height:8px;border-radius:50%;transform:scale(0);transition:transform .12s ease;background:var(--a)}
+.app input[type=checkbox]:checked{background:var(--a);border-color:var(--a)}
+.app input[type=checkbox]:checked::before,.app input[type=radio]:checked::before{transform:scale(1)}
+.app input[type=radio]:checked{border-color:var(--a)}
+.app input[type=checkbox]:hover,.app input[type=radio]:hover{border-color:var(--a)}
+.app input[type=checkbox]:focus-visible,.app input[type=radio]:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.app .chip input{position:absolute;opacity:0}
+
+/* Wishes: each option is a row you can click */
+.app .opts{gap:8px;margin-top:16px}
+.app .opt{font-family:var(--ui);font-size:15px;line-height:1.4;gap:12px;padding:12px 14px;border:1px solid var(--r);border-radius:var(--rad-s);background:rgba(255,255,255,.55);transition:border-color .15s ease,background .15s ease}
+.app .opt:hover{border-color:rgba(200,64,26,.4)}
+.app .opt:has(input:checked){border-color:var(--a);background:rgba(200,64,26,.05)}
+
+/* "I have this": a pill, not a browser checkbox */
+.app .have{display:inline-flex;align-items:center;gap:9px;min-height:38px;padding:0 14px 0 10px;border:1px solid var(--r);border-radius:99px;background:rgba(255,255,255,.6);font-family:var(--ui);font-size:13px;color:var(--ink);white-space:nowrap;transition:background .15s ease,border-color .15s ease}
+.app .have input[type=checkbox]{width:18px;height:18px;border-radius:50%}
+.app .box:hover .have{border-color:rgba(200,64,26,.4)}
+.app .have:has(input:checked){background:rgba(200,64,26,.08);border-color:rgba(200,64,26,.45);color:var(--a)}
+.app .have:has(input:checked) input{background:var(--a)}
+.pbrowse .box>label.row.between{flex-wrap:nowrap;align-items:center}
+.pbrowse .box>label.row.between>.row{min-width:0}
+
+/* Setup picks */
+.app .pick{border-radius:var(--rad-s);font-family:var(--ui);font-size:15px;background:rgba(255,255,255,.55);min-height:52px}
+
+/* Status labels: small soft pills everywhere */
+.app .status{font-size:10px;letter-spacing:1.2px;font-weight:500;padding:5px 10px;border-radius:99px;border:none;background:rgba(14,14,14,.05);color:var(--m);white-space:nowrap}
+.app .status.ok{background:rgba(45,106,79,.1);color:var(--ok)}
+.app .status.warn{background:rgba(200,64,26,.09);color:var(--a)}
+
+/* Hand over: documents as a checklist, the letter as a sheet of paper */
+.app .docs{display:flex;flex-direction:column;gap:6px;margin:12px 0 0}
+.app .docs li{margin:0;font-size:inherit}
+.app .doc{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--r);border-radius:var(--rad-s);background:rgba(255,255,255,.55);font-family:var(--ui);font-size:15px;line-height:1.5;cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.app .doc input{margin-top:1px}
+.app .doc:has(input:checked){background:rgba(45,106,79,.06);border-color:rgba(45,106,79,.3)}
+.app .doc:has(input:checked) span{color:rgba(14,14,14,.55);text-decoration:line-through;text-decoration-color:rgba(14,14,14,.3)}
+.app .doc input:checked{background:var(--ok);border-color:var(--ok)}
+.app [data-handover] .lbl{margin:22px 0 0}
+.app textarea.letter{display:block;width:100%;margin-top:12px;padding:20px 22px;border:1px solid var(--r);border-radius:var(--rad-s);background:#fdfbf7;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 1px 2px rgba(14,14,14,.04);font-family:var(--ui) !important;font-size:14px !important;line-height:1.75;color:var(--ink);resize:vertical;min-height:280px !important}
+.app textarea.letter:focus{outline:none;border-color:var(--a)}
+.app .final{font-size:clamp(20px,2vw,24px)}
+.app .tip{font-size:13.5px;border-radius:0 var(--rad-s) var(--rad-s) 0}
+.app .check{font-size:13.5px;color:rgba(14,14,14,.7)}
+
+/* Plan browser cards */
+.app .pbrowse .box h2{font-size:clamp(20px,1.7vw,23px)!important}
+.app .pbrowse .box{border-radius:var(--rad)}
+.app .src{font-size:12px}
+
+/* App menu: nine links fit on one line */
+#app-nav{gap:0 16px}
+#app-nav a{letter-spacing:1px}
+
+/* ---- Overview (dashboard) ---- */
+.dash-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);border:1px solid var(--r);background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.18));margin:0 0 14px}
+.dash-score{display:flex;align-items:center;gap:clamp(20px,3vw,36px);padding:clamp(24px,3.2vw,40px);border-right:1px solid var(--r)}
+.ring-wrap{position:relative;flex-shrink:0;width:148px;height:148px}
+.ring{display:block;width:100%;height:100%}
+.ring-bg{fill:none;stroke:rgba(14,14,14,.08);stroke-width:7}
+.ring-fg{fill:none;stroke:var(--a);stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)}
+.ring-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;line-height:1;letter-spacing:-.02em}
+.ring-num small{font-size:22px;color:var(--m);margin-left:2px}
+.dash-score-t{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.dash-big{font-size:clamp(30px,3vw,40px);line-height:1.08;letter-spacing:-.01em;margin:0 0 8px}
+.dash-steps{list-style:none;margin:0;padding:clamp(10px,1.4vw,16px) clamp(14px,2vw,22px);display:flex;flex-direction:column;justify-content:center}
+.dash-steps li a{display:flex;align-items:flex-start;gap:14px;padding:12px 10px;border-radius:var(--rad-s);text-decoration:none;color:var(--ink);transition:background .15s ease}
+.dash-steps li a:hover{background:rgba(255,255,255,.6)}
+.dash-steps li+li a{border-top:1px solid rgba(212,204,188,.55);border-radius:0}
+.dash-steps li+li a:hover{border-radius:var(--rad-s)}
+.dash-tick{flex-shrink:0;width:22px;height:22px;margin-top:1px;border-radius:50%;border:1.5px solid rgba(14,14,14,.22);display:inline-grid;place-content:center;background:#fff}
+.dash-tick::before{content:"";width:11px;height:11px;background:#fff;clip-path:polygon(14% 44%,0 59%,40% 100%,100% 22%,86% 8%,39% 72%);transform:scale(0)}
+.dash-steps li.done .dash-tick{background:var(--ok);border-color:var(--ok)}
+.dash-steps li.done .dash-tick::before{transform:scale(1)}
+.dash-steps li.half .dash-tick{border-color:var(--a);background:linear-gradient(90deg,rgba(200,64,26,.85) 50%,#fff 50%)}
+.dash-step-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dash-step-t b{font-family:var(--ui);font-weight:500;font-size:15px;line-height:1.4}
+.dash-step-t .small{line-height:1.5;overflow-wrap:anywhere}
+.dash-steps li.done b{color:rgba(14,14,14,.6)}
+.dash-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 clamp(30px,4vw,48px)}
+.tile{display:flex;flex-direction:column;gap:6px;padding:clamp(18px,2vw,24px);border:1px solid var(--r);background:rgba(255,255,255,.4);text-decoration:none;color:var(--ink);min-width:0;transition:border-color .15s ease,background .15s ease,transform .15s ease}
+.tile:hover{border-color:rgba(200,64,26,.45);background:rgba(255,255,255,.65)}
+.tile.due{border-color:rgba(200,64,26,.5);background:rgba(200,64,26,.04)}
+.tile-big{font-weight:400;font-size:clamp(34px,3.4vw,46px);line-height:1;letter-spacing:-.02em;margin:6px 0 2px}
+.tile.due .tile-big{color:var(--a);font-style:italic}
+.tile .small{line-height:1.5}
+.dash-logos{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:12px;flex-wrap:wrap}
+.dash-logos .logo-ic{filter:none;opacity:1;width:24px;height:24px}
+.dash-more{font-family:var(--ui);font-size:12px;color:var(--m)}
+.dash-people{display:flex;margin-top:auto;padding-top:12px}
+.dash-av{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:italic;font-size:18px;line-height:1;background:#efe8dc;color:var(--m);border:2px solid #f7f3ec;margin-right:-6px}
+.dash-av.ok{background:rgba(200,64,26,.12);color:var(--a)}
+.bar{display:block;height:6px;border-radius:99px;background:rgba(14,14,14,.08);overflow:hidden;margin-top:auto;position:relative;top:6px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--a)}
+.dash-sec .row.between{margin-bottom:6px;flex-wrap:nowrap}
+.dash-sec h2{margin:0}
+.dash-accts{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:18px}
+.acard{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px 18px;border:1px solid var(--r);background:rgba(255,255,255,.4);text-decoration:none;color:var(--ink);transition:border-color .15s ease,background .15s ease}
+.acard:hover{border-color:rgba(200,64,26,.45);background:rgba(255,255,255,.65)}
+.acard .pname b{font-weight:400;font-size:21px;line-height:1.2}
+.acard .logo-ic{filter:none;opacity:1}
+.acard-o{font-family:var(--ui);font-size:13.5px;line-height:1.45;color:rgba(14,14,14,.66)}
+.acard .status{margin-top:auto}
+@media (max-width:980px){.dash-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){
+.dash-hero{grid-template-columns:1fr}
+.dash-score{border-right:0;border-bottom:1px solid var(--r)}
+}
+@media (max-width:760px){
+.app .box{padding:18px}
+.app .bp,.app .bl{min-height:48px}
+.dash-score{flex-direction:column;align-items:flex-start;gap:18px;padding:22px}
+.ring-wrap{width:120px;height:120px}
+.ring-num{font-size:36px}
+.dash-score-t .bp{width:100%}
+.dash-steps{padding:8px 10px}
+.dash-tiles{gap:10px}
+.tile{padding:16px}
+.tile-big{font-size:32px}
+.dash-accts{grid-template-columns:1fr}
+.app .have{min-height:36px;padding:0 12px 0 8px;font-size:12.5px}
+.pbrowse .box>label.row.between{flex-wrap:wrap}
+.app textarea.letter{padding:16px;font-size:13.5px !important}
+}
+@media (max-width:420px){.dash-tiles{grid-template-columns:1fr 1fr}.tile-big{font-size:28px}}
+@media (prefers-reduced-motion:reduce){.ring-fg,.tile,.acard,.dash-steps li a,.app .opt,.app .doc,.app .have,.app input[type=checkbox],.app input[type=radio],.app input::before{transition:none}}
