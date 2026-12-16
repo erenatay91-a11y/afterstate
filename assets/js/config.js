@@ -14,10 +14,9 @@ window.AFTERSTATE_CONFIG = {
   //           (?checkout=off goes back to live). No real money moves there.
   // Client side tokens are meant to be public (they can only open checkouts). Webhook secrets never go here.
   paddle: {
-    // GO LIVE SWITCH. Keep false until Paddle approves afterstate.xyz. Then change this one line to
-    //   liveOpen: true,
-    // and the Buy button appears for everyone on /pricing and the Account page.
-    liveOpen: false,
+    // GO LIVE SWITCH. true: the Buy button shows for everyone on /pricing and the Account page.
+    // Opened 16 Dec 2026 after Paddle approved afterstate.xyz. To close sales again: liveOpen: false,
+    liveOpen: true,
     live: {
       clientToken: 'live_bdce86fd690f37d2dbc70337342',
       priceId: 'pri_01m9zdxa2fzwzx3cgagfge4gbg'
