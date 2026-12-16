@@ -897,9 +897,49 @@
   async function previewView() {
     var items = await api.plan();
     var msg = await api.message();
+    var data = { ownerName: state.profile.full_name, items: items, message: msg ? msg.body : '' };
+    var dl = el('button', { type: 'button', class: 'bl', 'data-download-plan': '', text: 'Download my plan', onclick: function () { downloadPlan(data); } });
     render(header('Preview', h1('What your contacts', 'will see.'), 'This opens to them only after verification. Check that every wish reads the way you mean it.').concat(
-      handover({ ownerName: state.profile.full_name, items: items, message: msg ? msg.body : '' }, { ownerId: 'preview', contactName: null })
+      [el('div', { class: 'row', style: 'margin-bottom:14px' }, [dl, el('span', { class: 'small', text: 'A text file with every wish, document list, letter and form link. Keep it with your will or other papers.' })])],
+      handover(data, { ownerId: 'preview', contactName: null })
     ), 'Preview');
+  }
+
+  // The whole plan as plain text, the same content the contacts get, for the owner to keep.
+  function planText(data, today) {
+    var line = '========================================';
+    var out = ['AFTERSTATE PLAN' + (data.ownerName ? ' OF ' + data.ownerName.toUpperCase() : ''), 'Downloaded ' + today, '',
+      'Your trusted contacts get this after your death is verified. It is a record of your wishes, not a will.', 'Never write passwords or recovery phrases into it.', ''];
+    if (data.message) out.push(line, 'FINAL MESSAGE', line, data.message, '');
+    if (!data.items.length) out.push('No accounts in this plan yet.');
+    data.items.forEach(function (it) {
+      var p = window.AFTERSTATE_PLATFORM(it.platform_id, it.custom_name);
+      if (!p) return;
+      var oid = window.AFTERSTATE_OUTCOME_FOR(p, it.outcome);
+      var o = window.AFTERSTATE_OUTCOME(oid);
+      out.push(line, p.name.toUpperCase(), line, 'Wish: ' + o.label);
+      if (it.account_hint) out.push('Account: ' + it.account_hint);
+      if (it.note) out.push('Note: ' + it.note);
+      out.push('What ' + p.name + ' does: ' + p.does);
+      if (!o.noLetter) {
+        var docs = window.AFTERSTATE_NEEDS(p.id, oid, it.custom_name);
+        if (docs.length) { out.push('', 'Documents to gather:'); docs.forEach(function (d) { out.push('  - ' + d); }); }
+        out.push('', 'Letter:', window.AFTERSTATE_LETTER({ platformId: p.id, customName: it.custom_name, outcome: oid, ownerName: data.ownerName, accountHint: it.account_hint }));
+        var form = window.AFTERSTATE_FORM(p, oid);
+        if (form) out.push('', 'Official page: ' + form);
+      }
+      out.push(p.checked ? 'Rules checked against ' + p.source + ' on ' + window.AFTERSTATE_CHECKED_ON(p) + '.' : 'Rules not checked yet by Afterstate. Follow the platform’s own process.', '');
+    });
+    return out.join('\n');
+  }
+  function downloadPlan(data) {
+    var today = new Date().toISOString().slice(0, 10);
+    var blob = new Blob([planText(data, today)], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'afterstate-plan-' + today + '.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
   // ---------------------------------------------------------------- contact side

@@ -653,9 +653,20 @@ for (const page of ['privacy', 'terms', 'kvkk', 'refund', 'pricing']) {
   dom.window.close();
 }
 
+// ------------------------------------------------------------------ sample plan and questions
+{
+  const sample = fs.readFileSync(path.join(ROOT, 'sample-plan.html'), 'utf8');
+  ok((sample.match(/class="sp-acc"/g) || []).length === 3 && /made-up person/.test(sample) && !/account account/.test(sample), 'the sample plan shows three accounts for a made-up person');
+  ok(/help\.instagram\.com/.test(sample) && /support\.google\.com/.test(sample) && /help\.netflix\.com/.test(sample), 'the sample plan links each platform\'s official form');
+  const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  ok(/class="hero-ctas"[\s\S]*href="\/sample-plan"/.test(home), 'the hero offers a sample plan next to Start your plan');
+  ok((home.match(/<details><summary>/g) || []).length === 5 && /Two different people/.test(home) && /14 day waiting period/.test(home), 'the homepage answers who checks a death report and how long it takes');
+  ok(/data-download-plan/.test(fs.readFileSync(path.join(ROOT, 'assets/js/app.js'), 'utf8')), 'the Preview page offers Download my plan');
+}
+
 // ------------------------------------------------------------------ security policy
 // vercel.json allows scripts from the site only (script-src 'self'), so inline scripts never run in a real browser.
-for (const page of ['index.html', 'platforms.html', 'alive.html', 'app/index.html', 'privacy.html', 'terms.html', 'kvkk.html']) {
+for (const page of ['index.html', 'platforms.html', 'sample-plan.html', 'pricing.html', 'alive.html', 'app/index.html', 'privacy.html', 'terms.html', 'kvkk.html']) {
   const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
   ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html) && !/\son[a-z]+="/.test(html), page + ' has no inline scripts the security policy would block');
 }
