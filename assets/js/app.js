@@ -27,7 +27,7 @@
   function msgEl() { return el('p', { class: 'msg', role: 'status', 'aria-live': 'polite' }); }
   function say(m, text, ok) { m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = text; }
   function errText(e) { return (e && (e.userMessage || e.message)) || 'Something went wrong. Please try again.'; }
-  function date(s) { return s ? new Date(s).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : ''; }
+  function date(s) { return s ? new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
   async function busy(btn, fn) { btn.disabled = true; try { return await fn(); } finally { btn.disabled = false; } }
   function render(nodes, title) {
     view.innerHTML = '';
