@@ -11,7 +11,7 @@
     death: 'Proof of death: the death certificate (in Turkey, the death record from e-Devlet)',
     id: 'Photo ID of the person sending the request',
     relation: 'Proof that you are close family, such as a birth or marriage certificate',
-    estate: 'Proof that you act for the estate: the certificate of inheritance (veraset ilamı) or court papers',
+    estate: 'Proof that you act for the estate: the certificate of inheritance or court papers',
     court: 'A court order. Many platforms share data only with one',
     login: 'The email, phone number or username on the account',
     payment: 'The payment details used for the subscription',
@@ -325,7 +325,7 @@
     // ---------------------------------------------------------------- finance
     ['bank', 'Bank accounts (any bank)', 'finance', {
       outcomes: ['transfer', 'keep'],
-      does: 'Banks pay out to heirs through the estate. In Turkey that means the certificate of inheritance (veraset ilamı) and the inheritance tax paperwork. Accounts are frozen when the bank learns of the death.',
+      does: 'Banks pay out to heirs through the estate. In Turkey that means the certificate of inheritance and the inheritance tax paperwork. Accounts are frozen when the bank learns of the death.',
       needs: { transfer: ['death', 'estate', 'id'] }
     }],
     ['paypal', 'PayPal', 'finance', {
