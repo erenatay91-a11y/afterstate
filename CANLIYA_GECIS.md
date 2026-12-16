@@ -127,3 +127,28 @@ Ne değişti:
 * Küçük yazılar, etiketler, butonlar ve formlar daktilo yazısından (JetBrains Mono) sade Inter'e geçti. Başlıklar, kırmızı italik logo, renkler ve görseller aynı. Eski görünümü karşılaştırmak için adresin sonuna `?font=old` ekle; geri dönmek için `?font=new`.
 * Ana başlık sakin kaldı; alt başlıklara, boş ekranlara ve küçük notlara hafif esprili cümleler eklendi. Güvenilir kişi mailleri, kontrol mailleri, ölüm bildirimi ve teslim ekranları ciddi kaldı.
 * Maillerdeki buton ve alt not da sade yazı tipine geçti. notify kodunu zaten yeniden yapıştıracaksın. Supabase'deki 3 mail şablonunu (`supabase/templates`) yeniden yapıştırmak isteğe bağlı, yapıştırmazsan eski yazı tipiyle gitmeye devam eder.
+
+## Paddle ödeme, önce sandbox (PR: afterstate-v11-paddle-checkout)
+
+Sandbox'ta gerçek para hareket etmez. Satın alma butonu sitede herkese görünmez: `app_settings.payments_enabled` kapalıyken sadece `/pricing?checkout=test` ile açılan sekmede görünür (`?checkout=off` kapatır).
+
+1. Supabase > SQL Editor > New query: `supabase/migrations/20261216100000_purchases.sql` dosyasının tamamını yapıştır, Run. "Success. No rows returned" görmelisin.
+2. Supabase > Edge Functions > Deploy a new function > Via Editor. Adı tam olarak `paddle-webhook`. `supabase/functions/paddle-webhook/index.ts` dosyasının tamamını yapıştır, Deploy. Sonra aynı fonksiyonun Details sekmesinde "Verify JWT with legacy secret" ayarını kapat ve kaydet. Paddle Supabase anahtarı göndermez, kod her çağrıyı Paddle imzasıyla kendisi kontrol eder. Fonksiyonun adresi: `https://vvpjdbepxyoieqsswrrg.supabase.co/functions/v1/paddle-webhook`
+3. Paddle sandbox paneli > Events > Notifications > New destination. Description: `Afterstate Supabase`. Notification type: URL. URL: yukarıdaki adres. Usage type: Platform. Events listesinde sadece `transaction.completed` seç. Save destination.
+4. Aynı destination'ın satırındaki butondan Edit destination'a gir, Secret key değerini kopyala (`pdl_ntfset_` ile başlar).
+5. Supabase > Edge Functions > Secrets: Name `PADDLE_WEBHOOK_SECRET`, Value kopyaladığın değer. Kaydet. (`PADDLE_ENV` eklemezsen sandbox sayılır.)
+6. Dene: `https://afterstate.xyz/pricing?checkout=test` (veya PR önizlemesi), giriş yap, Buy now. Kart `4242 4242 4242 4242`, güvenlik kodu `100`, ileri bir tarih, isim ve ülke serbest. Ödeme bitince Thank you sayfası açılır. Account sayfasında "Founding member" görünmeli. Paddle > Events > Notifications > destination'ın yanındaki buton > View logs: cevap 200 olmalı; 401 ise secret yanlış yapıştırılmıştır, 500 "PADDLE_WEBHOOK_SECRET is not set" ise 5. adım eksiktir.
+
+Canlıya geçerken (Paddle canlı hesabı onaylanınca):
+
+1. `assets/js/config.js` içinde `paddle` bölümü: `environment: 'production'`, canlı `live_` client side token, canlı fiyat id. Yeni dal ve PR.
+2. Paddle canlı panelinde Events > Notifications ile aynı adrese bir destination aç, `transaction.completed`, secret key'i kopyala.
+3. Supabase Secrets: `PADDLE_WEBHOOK_SECRET` değerini canlı secret ile değiştir, `PADDLE_ENV` = `production` ekle.
+4. SQL Editor: `update public.app_settings set payments_enabled = true;` Buton herkese görünür olur, pilot yazısı gizlenir.
+
+Bilinmesi gerekenler:
+
+* Sandbox satın almaları `environment = 'sandbox'` ile saklanır; canlıya geçince kimseyi founding member yapmaz.
+* Satın alma hesaba bağlıdır: Buy butonu sadece giriş yapan kişiye açılır, mail adresi checkout'ta kilitlidir. Giriş yapmamış biri önce hesap açar, sonra Account sayfasından alır.
+* İadeler henüz kayda yansımaz (sadece `transaction.completed` dinleniyor). İade olursa Paddle panelinden takip et.
+* Paddle'ın belgeleri site güvenlik kuralı (CSP) için alan adı listesi vermiyor. `vercel.json` içindeki Paddle adresleri Paddle.js'in kullandığı adreslere göre eklendi. Checkout açılmazsa tarayıcı konsolundaki "Content Security Policy" satırını bana gönder.

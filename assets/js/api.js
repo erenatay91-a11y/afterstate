@@ -164,6 +164,8 @@
         return { ownerName: prof.full_name, items: items, message: msg[0] ? msg[0].body : '' };
       },
       isAdmin: function () { return run(sb.rpc('is_admin')); },
+      // Your own completed purchases in one Paddle environment (sandbox or production). Written only by the paddle-webhook function.
+      purchases: async function (env) { var u = await uid(); if (!u) return []; return run(sb.from('purchases').select('transaction_id,status,occurred_at,environment').eq('user_id', u.id).eq('environment', env).order('occurred_at', { ascending: false })); },
       pendingReviews: async function () {
         var reqs = await run(sb.from('release_requests').select('*').eq('status', 'pending').order('created_at'));
         var ids = reqs.map(function (r) { return r.contact_id; });
@@ -441,6 +443,7 @@
         });
       },
       isAdmin: function () { return tx(function (d) { return isAdmin(d, me(d)); }); },
+      purchases: function () { return Promise.resolve([]); }, // demo mode never takes payments
       pendingReviews: function () {
         return tx(function (d) {
           if (!isAdmin(d, me(d))) return [];
@@ -497,7 +500,7 @@
     var msg = 'Sign up opens soon.';
     function no() { return Promise.reject(Object.assign(new Error(msg), { userMessage: msg })); }
     return { mode: 'closed', appUrl: appUrl, joinWaitlist: no, sendMagicLink: no, checkinByToken: no, settings: function () { return Promise.resolve({ verification_enabled: false, payments_enabled: false }); },
-      user: function () { return Promise.resolve(null); }, onAuth: function () {} };
+      user: function () { return Promise.resolve(null); }, onAuth: function () {}, purchases: function () { return Promise.resolve([]); } };
   }
 
   window.AfterstateApi = mode === 'supabase' ? supabaseApi() : mode === 'demo' ? demoApi() : closedApi();

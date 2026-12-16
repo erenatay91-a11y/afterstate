@@ -12,10 +12,12 @@ Static site on Vercel (no build step) with Supabase for sign in and data, and Re
 | `app/index.html`, `assets/js/app.js` | The member app: sign in by email link, plan, trusted contacts, final message, preview, invitations, death report, review, handover, account delete |
 | `assets/js/platforms.js` | Verified platform rules, official form links and the request letter |
 | `assets/js/api.js` | Data layer. Supabase when a key is set, demo mode in the browser otherwise |
-| `assets/js/config.js` | Public settings: Supabase URL and anon key, prices, checkout link, contact email |
+| `assets/js/config.js` | Public settings: Supabase URL and anon key, prices, Paddle checkout, contact email |
 | `privacy.html`, `terms.html`, `kvkk.html` | Legal texts, marked as drafts until a lawyer approves them |
 | `supabase/migrations/` | Database schema, row level security and functions |
 | `supabase/functions/notify/` | Edge function that sends invitation and alert emails through Resend |
+| `supabase/functions/paddle-webhook/` | Edge function that checks Paddle's signature and records `transaction.completed` in `purchases` |
+| `assets/js/checkout.js`, `assets/js/pricing.js` | Paddle overlay checkout, loaded only when someone buys |
 | `supabase/templates/` | Sign in email template |
 | `tests/db/` | Runs the migration on a local Postgres and checks every access rule |
 | `tests/e2e/` | Runs the whole flow in a simulated browser in demo mode |
@@ -26,7 +28,7 @@ Static site on Vercel (no build step) with Supabase for sign in and data, and Re
 Both live in the `app_settings` table and start off.
 
 * `verification_enabled`: lets trusted contacts report a death. Keep off until the legal review is done.
-* `payments_enabled`: shows the checkout link on the pricing section. Needs `checkoutUrl` in `config.js` too.
+* `payments_enabled`: shows the Paddle Buy button on the pricing page and the Account page. Paddle settings (environment, client side token, price id) live in `config.js` under `paddle`. Before it is on, `/pricing?checkout=test` shows the button in that browser tab only, for sandbox testing.
 
 ## Try it locally
 

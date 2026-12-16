@@ -15,5 +15,8 @@ PSQL=(psql -X -q -h "$DIR" -p "$PORT" -U postgres -v ON_ERROR_STOP=1)
 "${PSQL[@]}" -d t -f "$HERE/../../supabase/migrations/20261215000000_afterstate_pilot.sql" >/dev/null # runs twice safely
 "${PSQL[@]}" -d t -f "$HERE/../../supabase/migrations/20261215120000_checkins_and_catalog.sql" >/dev/null
 "${PSQL[@]}" -d t -f "$HERE/../../supabase/migrations/20261215120000_checkins_and_catalog.sql" >/dev/null
+"${PSQL[@]}" -d t -f "$HERE/../../supabase/migrations/20261216100000_purchases.sql" >/dev/null
+"${PSQL[@]}" -d t -f "$HERE/../../supabase/migrations/20261216100000_purchases.sql" >/dev/null
 "${PSQL[@]}" -d t -f "$HERE/rls_test.sql"
 "${PSQL[@]}" -d t -f "$HERE/checkin_test.sql"
+"${PSQL[@]}" -d t -f "$HERE/purchases_test.sql"

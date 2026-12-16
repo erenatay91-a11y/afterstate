@@ -273,3 +273,4 @@ body{overflow-x:clip}
 .price-box h2{margin-top:22px}
 .price{font-family:'EB Garamond',serif;font-size:clamp(44px,6vw,64px);line-height:1;margin:0 0 12px;color:var(--ink)}
 .price .small{font-size:13px;letter-spacing:1px;text-transform:uppercase;vertical-align:middle}
+.buy{margin-top:24px;padding-top:4px}
