@@ -130,7 +130,7 @@ Ne değişti:
 
 ## Paddle ödeme, önce sandbox (PR: afterstate-v11-paddle-checkout)
 
-Sandbox'ta gerçek para hareket etmez. Satın alma butonu sitede herkese görünmez: `app_settings.payments_enabled` kapalıyken sadece `/pricing?checkout=test` ile açılan sekmede görünür (`?checkout=off` kapatır).
+Sandbox'ta gerçek para hareket etmez. Satın alma butonu sitede herkese görünmez: canlı ödeme açılana kadar sadece `/pricing?checkout=test` ile açılan sekmede, sandbox'ta görünür (`?checkout=off` kapatır).
 
 1. Supabase > SQL Editor > New query: `supabase/migrations/20261216100000_purchases.sql` dosyasının tamamını yapıştır, Run. "Success. No rows returned" görmelisin.
 2. Supabase > Edge Functions > Deploy a new function > Via Editor. Adı tam olarak `paddle-webhook`. `supabase/functions/paddle-webhook/index.ts` dosyasının tamamını yapıştır, Deploy. Sonra aynı fonksiyonun Details sekmesinde "Verify JWT with legacy secret" ayarını kapat ve kaydet. Paddle Supabase anahtarı göndermez, kod her çağrıyı Paddle imzasıyla kendisi kontrol eder. Fonksiyonun adresi: `https://vvpjdbepxyoieqsswrrg.supabase.co/functions/v1/paddle-webhook`
@@ -139,16 +139,30 @@ Sandbox'ta gerçek para hareket etmez. Satın alma butonu sitede herkese görün
 5. Supabase > Edge Functions > Secrets: Name `PADDLE_WEBHOOK_SECRET`, Value kopyaladığın değer. Kaydet. (`PADDLE_ENV` eklemezsen sandbox sayılır.)
 6. Dene: `https://afterstate.xyz/pricing?checkout=test` (veya PR önizlemesi), giriş yap, Buy now. Kart `4242 4242 4242 4242`, güvenlik kodu `100`, ileri bir tarih, isim ve ülke serbest. Ödeme bitince Thank you sayfası açılır. Account sayfasında "Founding member" görünmeli. Paddle > Events > Notifications > destination'ın yanındaki buton > View logs: cevap 200 olmalı; 401 ise secret yanlış yapıştırılmıştır, 500 "PADDLE_WEBHOOK_SECRET is not set" ise 5. adım eksiktir.
 
-Canlıya geçerken (Paddle canlı hesabı onaylanınca):
+## Paddle canlı ödeme (PR: afterstate-v14-paddle-live)
 
-1. `assets/js/config.js` içinde `paddle` bölümü: `environment: 'production'`, canlı `live_` client side token, canlı fiyat id. Yeni dal ve PR.
-2. Paddle canlı panelinde Events > Notifications ile aynı adrese bir destination aç, `transaction.completed`, secret key'i kopyala.
-3. Supabase Secrets: `PADDLE_WEBHOOK_SECRET` değerini canlı secret ile değiştir, `PADDLE_ENV` = `production` ekle.
-4. SQL Editor: `update public.app_settings set payments_enabled = true;` Buton herkese görünür olur, pilot yazısı gizlenir.
+Site artık varsayılan olarak canlı Paddle'ı kullanır (canlı `live_` token ve canlı fiyat `config.js` içinde). `/pricing?checkout=test` ile açılan sekme sandbox'ta kalır, test için her zaman kullanılabilir. Canlı Buy butonu tek bir satırla gizli: `assets/js/config.js` içinde `liveOpen: false`.
+
+Bu PR birleşince bir kere yapılacak:
+
+1. Supabase > Edge Functions > `paddle-webhook` > Code sekmesi: `supabase/functions/paddle-webhook/index.ts` dosyasının yeni halini tamamen yapıştır, Deploy. Sonra Details sekmesinde "Verify JWT with legacy secret" ayarının hâlâ kapalı olduğunu kontrol et. (Terminalden istersen: `supabase functions deploy paddle-webhook --no-verify-jwt --project-ref vvpjdbepxyoieqsswrrg`)
+2. Supabase > Edge Functions > Secrets: `PADDLE_WEBHOOK_SECRET` sandbox secret'ı, `PADDLE_WEBHOOK_SECRET_LIVE` canlı secret'ı olarak kalsın. `PADDLE_ENV` diye bir secret varsa sil ya da `sandbox` yap (yeni kodda gerekmiyor; hangi secret imzayı tuttuysa satın alma o ortamla kaydedilir).
+3. Migration yok. `purchases` tablosundaki `environment` sütunu zaten var.
+
+Paddle afterstate.xyz'i onaylayınca:
+
+1. Paddle'dan onay maili gelir (Paddle > Business account > Website approval ekranında da "Approved" görünür). Kimlik doğrulaması da tamamlanmış olmalı.
+2. Paddle canlı panel > Checkout > Checkout settings: Default payment link `https://afterstate.xyz/pricing`. Kaydet.
+3. Yeni dal ve PR: `assets/js/config.js` içinde tek satır, `liveOpen: false,` yerine `liveOpen: true,`. Birleşince Buy butonu herkese görünür, pilot yazısı gizlenir.
+4. Gerçek bir test: kendi hesabınla `https://afterstate.xyz/pricing` sayfasında gerçek kartla 49 USD öde. Account sayfasında "Founding member" görünmeli (test etiketi olmadan). Paddle canlı panel > Events > Notifications > destination'ın yanındaki buton > View logs: cevap 200 olmalı.
+5. Aynı ödemeyi iade et: Paddle canlı panel > Transactions > ödemeyi aç > Refund. İade Paddle'da görünür; sitedeki kayıt henüz iadeyi yansıtmaz (aşağıya bak).
+
+Canlıyı geri kapatmak gerekirse: aynı satırı `liveOpen: false,` yapıp birleştir.
 
 Bilinmesi gerekenler:
 
-* Sandbox satın almaları `environment = 'sandbox'` ile saklanır; canlıya geçince kimseyi founding member yapmaz.
+* Sandbox satın almaları `environment = 'sandbox'` ile saklanır ve sadece `?checkout=test` sekmesinde görünür; canlı sitede kimseyi founding member yapmaz. Sandbox'ta test alımı yapmış hesap canlıda yine Buy butonunu görür.
 * Satın alma hesaba bağlıdır: Buy butonu sadece giriş yapan kişiye açılır, mail adresi checkout'ta kilitlidir. Giriş yapmamış biri önce hesap açar, sonra Account sayfasından alır.
+* `app_settings.payments_enabled` artık Buy butonunu etkilemez; tek anahtar `config.js` içindeki `liveOpen`.
 * İadeler henüz kayda yansımaz (sadece `transaction.completed` dinleniyor). İade olursa Paddle panelinden takip et.
 * Paddle'ın belgeleri site güvenlik kuralı (CSP) için alan adı listesi vermiyor. `vercel.json` içindeki Paddle adresleri Paddle.js'in kullandığı adreslere göre eklendi. Checkout açılmazsa tarayıcı konsolundaki "Content Security Policy" satırını bana gönder.

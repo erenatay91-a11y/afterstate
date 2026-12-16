@@ -1,4 +1,4 @@
-// Pricing page: shows the Buy button once payments are switched on (app_settings.payments_enabled),
+// Pricing page: shows the Buy button once live payments are open (paddle.liveOpen in config.js),
 // or in this tab after visiting /pricing?checkout=test, for testing in Paddle's sandbox.
 (function () {
   var api = window.AfterstateApi, co = window.AfterstateCheckout;
@@ -9,15 +9,13 @@
   function say(text) { msg.className = 'msg err'; msg.textContent = text; }
 
   async function start() {
-    var settings = {};
-    try { settings = (await api.settings()) || {}; } catch (e) { /* keep closed */ }
-    var test = co.testMode();
-    if (!settings.payments_enabled && !test) return; // pilot text stays as it is
+    var test = co.environment === 'sandbox';
+    if (!co.buyVisible()) return; // pilot text stays as it is
 
     var pilot = document.querySelector('[data-pilot]');
     if (pilot) pilot.hidden = true;
     box.hidden = false;
-    $('[data-buy-test]').hidden = !(test && co.environment === 'sandbox');
+    $('[data-buy-test]').hidden = !test;
 
     var user = null;
     try { user = await api.user(); } catch (e) { user = null; }
