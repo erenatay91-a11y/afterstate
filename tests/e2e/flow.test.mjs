@@ -689,6 +689,9 @@ dom.window.close();
   ok(/\$49/.test(gift) && /2 people for 89 USD, or 3 people for 129 USD/.test(gift) && /within 15 days/.test(gift), 'the gift page shows 49 USD, the family prices and the 15 day refund');
   ok(/We do not email anyone you name/.test(gift), 'the gift page says we email nobody the buyer names');
   ok(/href="\/gift"/.test(fs.readFileSync(path.join(ROOT, 'pricing.html'), 'utf8')), 'pricing links to the gift page');
+  const terms = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8'), refund = fs.readFileSync(path.join(ROOT, 'refund.html'), 'utf8');
+  ok(/Each code works once, for one account/.test(terms) && /Codes do not expire/.test(terms) && /family plan is a founding member/.test(terms) && /bought gift or family codes, the account/.test(terms), 'terms set out the gift and family code rules');
+  ok(/Only the buyer can ask for a refund/.test(terms) && /Only the person who bought a gift or a family plan can ask for its refund/.test(refund) && /codes stop working/.test(refund), 'terms and refund policy say only the buyer can refund, and codes then stop working');
 }
 
 // ------------------------------------------------------------------ production host with the real key
