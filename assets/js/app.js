@@ -845,8 +845,65 @@
   }
 
   // ---------------------------------------------------------------- handover (shared by preview and released view)
+  // Form helper: the answers most platform forms ask for, one copy button each.
+  // Our site cannot fill another site's form, so the family copies field by field.
+  // The date of death is not in the plan: the contact types it once and every form below uses it.
+  function copyText(text, m) {
+    return (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+      function () { say(m, 'Copied.', true); },
+      function () { say(m, 'Copying is blocked in this browser. Select the text and copy it.'); });
+  }
+  function formFacts(opts) {
+    var key = 'afterstate_dod_' + (opts.ownerId || 'preview');
+    var facts = { dod: localStorage.getItem(key) || '' };
+    var input = el('input', { type: 'text', maxlength: '40', placeholder: 'For example 3 March 2031', value: facts.dod, 'data-form-dod': '', 'aria-label': 'Date of death' });
+    input.addEventListener('input', function () {
+      facts.dod = input.value.trim();
+      localStorage.setItem(key, facts.dod);
+      document.querySelectorAll('[data-fv="dod"]').forEach(function (n) { n.textContent = facts.dod || 'Type it above first.'; n.classList.toggle('empty', !facts.dod); });
+      document.querySelectorAll('[data-fc="dod"]').forEach(function (b) { b.disabled = !facts.dod; });
+    });
+    facts.box = el('div', { class: 'box ff-top', 'data-form-facts': '' }, [
+      el('h2', { style: 'margin:0', text: 'Before the forms' }),
+      el('p', { class: 'small', style: 'margin:6px 0 12px', text: opts.preview
+        ? 'Your contact types the date of death here once. Every platform below then has a copy button for each answer its form asks for.'
+        : 'Most forms ask for the date of death. Type it once, from the death record, and every platform below gets a copy button for it. It stays in this browser only.' }),
+      field('Date of death', input)
+    ]);
+    return facts;
+  }
+  function formHelper(p, o, it, data, opts, facts) {
+    var cap = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
+    var rows = [
+      ['owner', 'Their full name', nm(data.ownerName)],
+      ['account', 'Their account (email, username or profile link)', it.account_hint],
+      ['dod', 'Date of death', null],
+      ['you', 'Your full name', opts.contactName],
+      ['email', 'Your email', opts.contactEmail],
+      ['relation', 'Your relationship to them', opts.relationship],
+      ['request', 'What you are asking for', cap(o.request)]
+    ];
+    var m = msgEl();
+    var list = el('div', { class: 'ff' });
+    rows.forEach(function (r) {
+      var live = r[0] === 'dod';
+      var val = live ? facts.dod : (r[2] || '');
+      var shown = val || (live ? 'Type it above first.' : opts.preview ? 'Filled in for your contact.' : 'Not in the plan. Type it yourself.');
+      var v = el('span', { class: 'ff-v' + (val ? '' : ' empty'), text: shown, 'data-fv': r[0] });
+      var b = el('button', { type: 'button', class: 'bl bs', text: 'Copy', 'data-fc': r[0], disabled: !val, 'aria-label': 'Copy ' + r[1].toLowerCase(), onclick: function () {
+        copyText(live ? facts.dod : val, m);
+      } });
+      list.appendChild(el('div', { class: 'ff-row', 'data-ff': r[0] }, [el('div', { class: 'ff-t' }, [el('span', { class: 'ff-k', text: r[1] }), v]), b]));
+    });
+    return [el('p', { class: 'lbl', style: 'margin-top:18px', text: '3. Fill in ' + p.name + '’s form, field by field' }),
+      el('p', { class: 'small', style: 'margin:6px 0 0', text: 'Open the form, then copy each answer it asks for. Forms differ: skip what it does not ask, and paste the letter where it asks for more details.' }),
+      list, m];
+  }
+
   function handover(data, opts) {
     var nodes = [];
+    var facts = formFacts(opts);
+    if (data.items.some(function (it) { var p = window.AFTERSTATE_PLATFORM(it.platform_id, it.custom_name); var o = p && window.AFTERSTATE_OUTCOME(window.AFTERSTATE_OUTCOME_FOR(p, it.outcome)); return o && !o.noLetter; })) nodes.push(facts.box);
     if (data.message) nodes.push(el('div', { class: 'box' }, [el('p', { class: 'lbl', text: 'Their message' }), el('p', { class: 'final', text: data.message })]));
     if (!data.items.length) nodes.push(el('p', { class: 'small', text: 'No accounts in this plan yet.' }));
     data.items.forEach(function (it) {
@@ -889,9 +946,10 @@
       nodes.push(el('div', { class: 'box on', 'data-handover': p.id }, head.concat([
         el('p', { class: 'lbl', style: 'margin-top:18px', text: '1. Gather these documents' }), docs,
         el('p', { class: 'lbl', style: 'margin-top:18px', text: where }), letter,
-        el('div', { class: 'row', style: 'margin-top:10px' }, actions), cm,
+        el('div', { class: 'row', style: 'margin-top:10px' }, actions), cm
+      ].concat(form ? formHelper(p, o, it, data, opts, facts) : []).concat([
         el('p', { class: 'note', text: source })
-      ])));
+      ]))));
     });
     return nodes;
   }
@@ -903,7 +961,7 @@
     var dl = el('button', { type: 'button', class: 'bl', 'data-download-plan': '', text: 'Download my plan', onclick: function () { downloadPlan(data); } });
     render(header('Preview', h1('What your contacts', 'will see.'), 'This opens to them only after verification. Check that every wish reads the way you mean it.').concat(
       [el('div', { class: 'row', style: 'margin-bottom:14px' }, [dl, el('span', { class: 'small', text: 'A text file with every wish, document list, letter and form link. Keep it with your will or other papers.' })])],
-      handover(data, { ownerId: 'preview', contactName: null })
+      handover(data, { ownerId: 'preview', contactName: null, preview: true })
     ), 'Preview');
   }
 
@@ -1033,7 +1091,7 @@
     var me = (await api.invitesForMe()).filter(function (c) { return c.owner_id === ownerId; })[0] || {};
     var mine = (await api.profile()).full_name;
     render(header('Their plan', h1(nm(data.ownerName) || 'Their plan', 'account by account.'), 'Take one account at a time. Gather the documents, send the letter through the platform’s own form, and tick it off. You do not need their passwords.').concat(
-      handover(data, { ownerId: ownerId, contactName: mine, relationship: me.relationship })
+      handover(data, { ownerId: ownerId, contactName: mine, contactEmail: state.user && state.user.email, relationship: me.relationship })
     ), 'Their plan');
   }
 

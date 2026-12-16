@@ -327,3 +327,16 @@
 @media (min-width:861px){
 .pbrowse .plist>.box:not(.on):not(:has(>label input[type="checkbox"]:checked))>label.row.between{flex-direction:column;align-items:flex-start;flex-wrap:nowrap;gap:12px}
 }
+
+/* Form helper: one copy button for each answer a platform's form asks for */
+.app .ff{display:flex;flex-direction:column;margin:12px 0 0;border:1px solid var(--r);border-radius:var(--rad-s);background:#fdfbf7}
+.app .ff-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 14px;border-top:1px solid var(--r)}
+.app .ff-row:first-child{border-top:0}
+.app .ff-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.app .ff-k{font-family:var(--ui);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--m)}
+.app .ff-v{font-size:16px;overflow-wrap:anywhere}
+.app .ff-v.empty{font-family:var(--ui);font-size:13px;font-style:italic;color:var(--m)}
+.app .ff-row .bl{flex:none;min-height:36px;padding:0 14px}
+.app .ff-row .bl[disabled]{opacity:.4;cursor:default}
+.app .ff-top input{max-width:280px}
+@media (max-width:520px){.app .ff-row{padding:10px 12px}.app .ff-v{font-size:15px}}
