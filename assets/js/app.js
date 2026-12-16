@@ -775,7 +775,7 @@
   }
 
   // ---------------------------------------------------------------- account
-  // Founding membership: shown once payments are on (or in sandbox test mode), or when the person has bought.
+  // Founding membership: shown once live payments are open (paddle.liveOpen), in sandbox test mode, or when the person has bought.
   async function membershipBox() {
     var co = window.AfterstateCheckout;
     if (!co || api.mode !== 'supabase') return null;
@@ -787,7 +787,7 @@
         el('p', { class: 'small', style: 'margin:6px 0 0', text: 'You bought Afterstate on ' + date(bought[bought.length - 1].occurred_at) + '. Thank you for being one of the first.' + (co.environment === 'sandbox' ? ' (Sandbox test purchase.)' : '') })
       ]);
     }
-    if (!state.settings.payments_enabled && !co.testMode()) return null;
+    if (!co.buyVisible()) return null;
     var bm = msgEl();
     var buy = el('button', { type: 'button', class: 'bp', text: 'Buy now · 49 USD', onclick: function () {
       bm.textContent = '';

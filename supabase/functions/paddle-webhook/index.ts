@@ -3,12 +3,19 @@
 // Every call is checked against the Paddle-Signature header before anything is written.
 // Deploy: supabase functions deploy paddle-webhook --no-verify-jwt (or paste this file in the dashboard
 //         editor and turn off "Verify JWT", because Paddle does not send a Supabase token).
-// Secrets: PADDLE_WEBHOOK_SECRET (the destination's secret key, starts with pdl_ntfset_),
-//          PADDLE_ENV = sandbox (default) or production.
+// Secrets: PADDLE_WEBHOOK_SECRET       the sandbox destination's secret key (starts with pdl_ntfset_)
+//          PADDLE_WEBHOOK_SECRET_LIVE  the live destination's secret key
+// Both destinations point at this same function. A call is accepted if its signature matches either key,
+// and the key that matched decides the environment saved with the purchase: sandbox or production.
+// (Older setups that put the live key in PADDLE_WEBHOOK_SECRET with PADDLE_ENV = production still work.)
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
-const SECRET = Deno.env.get('PADDLE_WEBHOOK_SECRET') ?? '';
-const ENV = Deno.env.get('PADDLE_ENV') === 'production' ? 'production' : 'sandbox';
+type Env = 'sandbox' | 'production';
+// Live key first, so a real payment is checked against it first.
+const SECRETS: { secret: string; env: Env }[] = [
+  { secret: Deno.env.get('PADDLE_WEBHOOK_SECRET_LIVE') ?? '', env: 'production' as Env },
+  { secret: Deno.env.get('PADDLE_WEBHOOK_SECRET') ?? '', env: (Deno.env.get('PADDLE_ENV') === 'production' ? 'production' : 'sandbox') as Env },
+].filter((s) => s.secret);
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
@@ -54,12 +61,21 @@ async function verifySignature(rawBody: string, header: string, secret: string, 
   return h1.some((s) => same(s.toLowerCase(), expected));
 }
 
+// Which environment signed this call, or null when no key matches.
+async function signedBy(rawBody: string, header: string, now = Date.now()): Promise<Env | null> {
+  for (const s of SECRETS) {
+    if (await verifySignature(rawBody, header, s.secret, now)) return s.env;
+  }
+  return null;
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return text('Method not allowed', 405);
-  if (!SECRET) return text('PADDLE_WEBHOOK_SECRET is not set', 500);
+  if (!SECRETS.length) return text('PADDLE_WEBHOOK_SECRET and PADDLE_WEBHOOK_SECRET_LIVE are not set', 500);
 
   const raw = await req.text(); // the raw body, before any parsing, as the signature needs
-  if (!(await verifySignature(raw, req.headers.get('paddle-signature') ?? '', SECRET))) return text('Bad signature', 401);
+  const ENV = await signedBy(raw, req.headers.get('paddle-signature') ?? '');
+  if (!ENV) return text('Bad signature', 401);
 
   let ev: any;
   try { ev = JSON.parse(raw); } catch { return text('Bad JSON', 400); }

@@ -8,13 +8,24 @@ window.AFTERSTATE_CONFIG = {
   price: '$99',
   // Optional launch price for the first people on the waitlist, for example '$49'. Leave empty to hide it.
   foundingPrice: '$49',
-  // Paddle checkout. Everything that changes when going live is here:
-  //   environment 'sandbox' -> 'production', the test_ client side token -> the live_ one, the sandbox price id -> the live one.
-  // The client side token is meant to be public (it can only open checkouts). The webhook secret never goes here.
+  // Paddle checkout. Two environments:
+  //   live    real payments, used by everyone.
+  //   sandbox test payments, used only in a browser tab opened with /pricing?checkout=test
+  //           (?checkout=off goes back to live). No real money moves there.
+  // Client side tokens are meant to be public (they can only open checkouts). Webhook secrets never go here.
   paddle: {
-    environment: 'sandbox',
-    clientToken: 'test_e50073df9089d21b77ff3bb0da6',
-    priceId: 'pri_01m9z6q7dtx53aab07dtrx5qqt'
+    // GO LIVE SWITCH. Keep false until Paddle approves afterstate.xyz. Then change this one line to
+    //   liveOpen: true,
+    // and the Buy button appears for everyone on /pricing and the Account page.
+    liveOpen: false,
+    live: {
+      clientToken: 'live_bdce86fd690f37d2dbc70337342',
+      priceId: 'pri_01m9zdxa2fzwzx3cgagfge4gbg'
+    },
+    sandbox: {
+      clientToken: 'test_e50073df9089d21b77ff3bb0da6',
+      priceId: 'pri_01m9z6q7dtx53aab07dtrx5qqt'
+    }
   },
   // Address people can write to. Shown in the footer and the legal pages once filled in.
   contactEmail: 'hello@afterstate.xyz'
