@@ -167,7 +167,39 @@
       // Paid or free, the free account limit and when an unpaid free plan would be deleted. Decided in the database.
       planStatus: function () { return run(sb.rpc('my_plan_status')); },
       // Your own completed purchases in one Paddle environment (sandbox or production). Written only by the paddle-webhook function.
-      purchases: async function (env) { var u = await uid(); if (!u) return []; return run(sb.from('purchases').select('transaction_id,status,occurred_at,environment').eq('user_id', u.id).eq('environment', env).order('occurred_at', { ascending: false })); },
+      // Gifts and family plans are kept apart: they make codes for other people, not a plan for the buyer.
+      purchases: async function (env) {
+        var u = await uid(); if (!u) return [];
+        var rows = await run(sb.from('purchases').select('*').eq('user_id', u.id).eq('environment', env).order('occurred_at', { ascending: false }));
+        return rows.filter(function (r) { return (r.kind || 'self') === 'self'; });
+      },
+      // Gift and family purchases, each with the codes it made.
+      myGifts: async function (env) {
+        var u = await uid(); if (!u) return [];
+        var res = await Promise.all([
+          run(sb.from('purchases').select('*').eq('user_id', u.id).eq('environment', env).in('kind', ['gift', 'family']).order('occurred_at', { ascending: false })),
+          run(sb.from('plan_codes').select('code,transaction_id,seat,kind,environment,redeemed_at,revoked_at,created_at').eq('buyer_id', u.id).order('seat'))
+        ]);
+        return res[0].map(function (p) { return Object.assign({}, p, { codes: res[1].filter(function (c) { return c.transaction_id === p.transaction_id; }) }); });
+      },
+      // Uses a gift or family code for the signed in account. The paddle-webhook function checks it.
+      redeemCode: async function (code) {
+        var r0 = await sb.auth.getSession();
+        var s = r0.data && r0.data.session;
+        if (!s) fail('Please sign in again.');
+        var res;
+        try {
+          res = await fetch(cfg.supabaseUrl + '/functions/v1/paddle-webhook/redeem', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: cfg.supabaseAnonKey },
+            body: JSON.stringify({ code: String(code || '') })
+          });
+        } catch (e) { fail('Could not reach Afterstate. Check your connection and try again.'); }
+        var body = {};
+        try { body = await res.json(); } catch (e) { body = {}; }
+        if (!res.ok || !body.ok) fail(body.error || 'The code could not be used just now. Please try again.');
+        return body;
+      },
       pendingReviews: async function () {
         var reqs = await run(sb.from('release_requests').select('*').eq('status', 'pending').order('created_at'));
         var ids = reqs.map(function (r) { return r.contact_id; });
@@ -466,6 +498,8 @@
         });
       },
       purchases: function () { return Promise.resolve([]); }, // demo mode never takes payments
+      myGifts: function () { return Promise.resolve([]); },
+      redeemCode: function () { var t = 'Gift codes work on the live site, not in the demo.'; return Promise.reject(Object.assign(new Error(t), { userMessage: t })); },
       pendingReviews: function () {
         return tx(function (d) {
           if (!isAdmin(d, me(d))) return [];

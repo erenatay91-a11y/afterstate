@@ -19,11 +19,15 @@ window.AFTERSTATE_CONFIG = {
     liveOpen: true,
     live: {
       clientToken: 'live_bdce86fd690f37d2dbc70337342',
-      priceId: 'pri_01m9zdxa2fzwzx3cgagfge4gbg'
+      priceId: 'pri_01m9zdxa2fzwzx3cgagfge4gbg',
+      // Family plan prices, by number of people. Empty until the prices exist in Paddle; the family
+      // option stays hidden until then. Gifts need nothing here: they use priceId above.
+      familyPrices: { 2: '', 3: '' }
     },
     sandbox: {
       clientToken: 'test_e50073df9089d21b77ff3bb0da6',
-      priceId: 'pri_01m9z6q7dtx53aab07dtrx5qqt'
+      priceId: 'pri_01m9z6q7dtx53aab07dtrx5qqt',
+      familyPrices: { 2: '', 3: '' }
     }
   },
   // Address people can write to. Shown in the footer and the legal pages once filled in.

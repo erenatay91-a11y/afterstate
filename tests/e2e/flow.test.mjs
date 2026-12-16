@@ -659,6 +659,38 @@ dom.window.close();
   ok(!/payments, may be switched off|12\. Pilot/.test(fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8')), 'terms no longer say payments may be switched off for the pilot');
 }
 
+// ------------------------------------------------------------------ gift codes
+{
+  let gd = open('http://localhost/app/#/redeem/ABCD-EFGH-JKMN');
+  await waitFor(() => $(gd, 'main form[data-auth=signup]'), 'a gift link asks a signed out person to create an account');
+  ok(/Someone gave you Afterstate/.test(text(gd)), 'the sign up page says a gift is waiting');
+  gd.window.close();
+  gd = await signIn({}, 'giftee@example.com');
+  click(gd, await waitFor(() => $(gd, '#demo button[data-demo-plan]'), 'demo plan switch'));
+  await waitFor(() => /Plan: free/.test($(gd, '#demo button[data-demo-plan]').textContent), 'switched to the free plan');
+  await goTo(gd, 'redeem/abcd-efgh-jkmn', () => $(gd, 'form[data-redeem-form]'));
+  ok($(gd, '[data-code-input]').value === 'ABCD-EFGH-JKMN' && /Signed in as giftee@example.com/.test(text(gd)), 'the code is filled in and tidied, and the page says which account it goes to');
+  type(gd, $(gd, '[data-code-input]'), 'abc');
+  submit(gd, $(gd, 'form[data-redeem-form]'));
+  await waitFor(() => /12 letters and numbers/.test(text(gd)), 'short code refused');
+  ok(true, 'a code of the wrong length is refused before anything is sent');
+  type(gd, $(gd, '[data-code-input]'), 'ABCD EFGH JKMN');
+  submit(gd, $(gd, 'form[data-redeem-form]'));
+  await waitFor(() => /work on the live site/.test(text(gd)), 'demo explains codes are live only');
+  ok(true, 'in the demo a valid looking code says gift codes work on the live site');
+  click(gd, $(gd, '#demo button[data-demo-plan]'));
+  await waitFor(() => /Plan: paid/.test($(gd, '#demo button[data-demo-plan]').textContent), 'back to paid');
+  await goTo(gd, 'redeem/ABCD-EFGH-JKMN', () => $(gd, '[data-redeem-member]'));
+  ok(!$(gd, 'form[data-redeem-form]'), 'someone who already has the full plan is told to keep the code for someone else');
+  await goTo(gd, 'gifts', () => $(gd, '[data-gifts-empty]'));
+  ok(/No codes yet/.test(text(gd)), 'My codes says when there are none yet');
+  gd.window.close();
+  const gift = fs.readFileSync(path.join(ROOT, 'gift.html'), 'utf8');
+  ok(/\$49/.test(gift) && /2 people for 89 USD, or 3 people for 129 USD/.test(gift) && /within 15 days/.test(gift), 'the gift page shows 49 USD, the family prices and the 15 day refund');
+  ok(/We do not email anyone you name/.test(gift), 'the gift page says we email nobody the buyer names');
+  ok(/href="\/gift"/.test(fs.readFileSync(path.join(ROOT, 'pricing.html'), 'utf8')), 'pricing links to the gift page');
+}
+
 // ------------------------------------------------------------------ production host with the real key
 dom = open('https://afterstate.test/', {}, false);
 await waitFor(() => dom.window.AfterstateApi, 'prod landing');
@@ -667,7 +699,7 @@ ok($(dom, '.hero a[data-start]').getAttribute('href') === '/app/#/signup', 'live
 dom.window.close();
 
 // ------------------------------------------------------------------ legal pages
-for (const page of ['privacy', 'terms', 'kvkk', 'refund', 'pricing']) {
+for (const page of ['privacy', 'terms', 'kvkk', 'refund', 'pricing', 'gift']) {
   dom = open('https://afterstate.test/' + page);
   ok(!/DRAFT|TASLAK/.test(text(dom)) && /hello@afterstate\.xyz/.test(text(dom)), page + ' page exists, is final and lists the contact address');
   dom.window.close();
@@ -686,7 +718,7 @@ for (const page of ['privacy', 'terms', 'kvkk', 'refund', 'pricing']) {
 
 // ------------------------------------------------------------------ security policy
 // vercel.json allows scripts from the site only (script-src 'self'), so inline scripts never run in a real browser.
-for (const page of ['index.html', 'platforms.html', 'sample-plan.html', 'pricing.html', 'alive.html', 'app/index.html', 'privacy.html', 'terms.html', 'kvkk.html']) {
+for (const page of ['index.html', 'platforms.html', 'sample-plan.html', 'pricing.html', 'gift.html', 'alive.html', 'app/index.html', 'privacy.html', 'terms.html', 'kvkk.html']) {
   const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
   ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html) && !/\son[a-z]+="/.test(html), page + ' has no inline scripts the security policy would block');
 }

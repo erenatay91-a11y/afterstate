@@ -100,4 +100,59 @@ async function pricing(user, bought = []) {
   ok(q('[data-buy-row]').hidden && !q('[data-buy-done]').hidden, 'pricing: someone who already bought sees no Buy button');
 }
 
+// Gifts and family plans
+{
+  const { co, calls } = page('https://afterstate.test/gift?checkout=test');
+  await co.open(user, { kind: 'gift', giftTo: 'Mum', giftMessage: 'For you.' });
+  const o = calls.open[0];
+  ok(o.items[0].priceId === P.sandbox.priceId, 'gift uses the same price as the plan');
+  ok(o.customData.afterstate_kind === 'gift' && o.customData.gift_to === 'Mum' && o.customData.gift_message === 'For you.' && o.customData.supabase_user_id === user.id, 'gift checkout carries the kind, name and note');
+  ok(/\/app\/#\/gifts$/.test(o.settings.successUrl), 'gift checkout returns to My codes');
+  let err = null;
+  try { await co.open(user, { kind: 'family', seats: 2 }); } catch (e) { err = e; }
+  ok(err && err.userMessage === 'The family plan is not on sale yet.' && calls.open.length === 1, 'family checkout does not open before its price exists');
+  ok(co.familyReady(2) === false && co.familyReady(3) === false, 'family plan hidden until prices are set');
+}
+{
+  const { co, calls } = page('https://afterstate.test/gift?checkout=test', { tweak: (c) => { c.paddle.sandbox.familyPrices = { 2: 'pri_fam2', 3: 'pri_fam3' }; } });
+  await co.open(user, { kind: 'family', seats: 3 });
+  ok(co.familyReady(3) && calls.open[0].items[0].priceId === 'pri_fam3' && !calls.open[0].customData.afterstate_kind, 'family checkout uses the price for its size');
+  await co.open(user);
+  ok(calls.open[1].items[0].priceId === P.sandbox.priceId && /\/thanks$/.test(calls.open[1].settings.successUrl), 'own plan checkout is unchanged');
+}
+
+async function giftPage(user, tweak) {
+  const html = fs.readFileSync(path.join(ROOT, 'gift.html'), 'utf8');
+  const dom = new JSDOM(html, { url: 'https://afterstate.test/gift', runScripts: 'outside-only' });
+  const w = dom.window;
+  const calls = { open: [] };
+  w.Paddle = { Environment: { set: () => {} }, Initialize: () => {}, Checkout: { open: (o) => calls.open.push(o) } };
+  w.AfterstateApi = { user: async () => user, settings: async () => ({}) };
+  w.eval(CONFIG); if (tweak) tweak(w.AFTERSTATE_CONFIG); w.eval(CHECKOUT);
+  w.eval(fs.readFileSync(path.join(ROOT, 'assets/js/gift.js'), 'utf8'));
+  await new Promise((r) => setTimeout(r, 20));
+  return { w, q: (s) => w.document.querySelector(s), calls };
+}
+{
+  const { q } = await giftPage(null);
+  ok(!q('[data-gift-signin]').hidden && q('[data-gift-buy]').hidden, 'gift page: signed out visitor is asked to sign in');
+}
+{
+  const { q, calls } = await giftPage(user);
+  ok(!q('[data-gift-buy]').hidden && q('[data-family-buy]').hidden && !q('[data-family-soon]').hidden, 'gift page: gift on sale, family says soon while it has no price');
+  q('[data-gift-to]').value = ' Mum '; q('[data-gift-message]').value = 'Love you';
+  q('[data-gift-btn]').click();
+  await new Promise((r) => setTimeout(r, 20));
+  ok(calls.open[0]?.customData.afterstate_kind === 'gift' && calls.open[0].customData.gift_to === 'Mum' && calls.open[0].items[0].priceId === P.live.priceId, 'gift page: Buy opens a live gift checkout');
+}
+{
+  const { q, w, calls } = await giftPage(user, (c) => { c.paddle.live.familyPrices = { 2: 'pri_live2', 3: 'pri_live3' }; });
+  ok(!q('[data-family-buy]').hidden, 'gift page: family plan on sale once prices are set');
+  const three = q('input[name="seats"][value="3"]'); three.checked = true; three.dispatchEvent(new w.Event('change'));
+  ok(q('[data-family-btn]').textContent.includes('129 USD'), 'gift page: choosing 3 people shows 129 USD');
+  q('[data-family-btn]').click();
+  await new Promise((r) => setTimeout(r, 20));
+  ok(calls.open[0]?.items[0].priceId === 'pri_live3', 'gift page: family Buy uses the 3 person price');
+}
+
 console.log(`\nALL ${passed} CHECKOUT CHECKS PASSED`);
