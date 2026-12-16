@@ -8,6 +8,8 @@
 
   // ---------------------------------------------------------------- helpers
   function logo(p) { return window.AFTERSTATE_LOGO ? window.AFTERSTATE_LOGO(p.id, p.name) : null; }
+  // Names shown to people with capitals, however they were typed. Stored data stays as typed.
+  function nm(s) { return window.AFTERSTATE_NAME ? window.AFTERSTATE_NAME(s) : (s || ''); }
   function el(tag, attrs, children) {
     var n = document.createElement(tag);
     Object.keys(attrs || {}).forEach(function (k) {
@@ -908,7 +910,7 @@
   // The whole plan as plain text, the same content the contacts get, for the owner to keep.
   function planText(data, today) {
     var line = '========================================';
-    var out = ['AFTERSTATE PLAN' + (data.ownerName ? ' OF ' + data.ownerName.toUpperCase() : ''), 'Downloaded ' + today, '',
+    var out = ['AFTERSTATE PLAN' + (data.ownerName ? ' OF ' + nm(data.ownerName).toUpperCase() : ''), 'Downloaded ' + today, '',
       'Your trusted contacts get this after your death is verified. It is a record of your wishes, not a will.', 'Never write passwords or recovery phrases into it.', ''];
     if (data.message) out.push(line, 'FINAL MESSAGE', line, data.message, '');
     if (!data.items.length) out.push('No accounts in this plan yet.');
@@ -955,8 +957,8 @@
     var yes = el('button', { type: 'button', class: 'bp', text: 'Accept' });
     var no = el('button', { type: 'button', class: 'bl', text: 'Decline' });
     yes.addEventListener('click', function () { busy(yes, async function () { try { await api.acceptInvite(token); go('trusted'); } catch (err) { say(m, errText(err)); } }); });
-    no.addEventListener('click', function () { busy(no, async function () { try { await api.declineInvite(token); say(m, 'Declined. ' + (c.owner_name || 'They') + ' will see that you said no.', true); } catch (err) { say(m, errText(err)); } }); });
-    render(header('Invitation', h1((c.owner_name || 'Someone') + ' trusts you', 'with their digital plan.'), 'They wrote down what should happen to their online accounts. If they die, you will be the one to send the requests, with everything prepared for you.').concat([
+    no.addEventListener('click', function () { busy(no, async function () { try { await api.declineInvite(token); say(m, 'Declined. ' + (nm(c.owner_name) || 'They') + ' will see that you said no.', true); } catch (err) { say(m, errText(err)); } }); });
+    render(header('Invitation', h1((nm(c.owner_name) || 'Someone') + ' trusts you', 'with their digital plan.'), 'They wrote down what should happen to their online accounts. If they die, you will be the one to send the requests, with everything prepared for you.').concat([
       el('div', { class: 'box' }, [
         el('p', { style: 'margin:0', text: 'What accepting means:' }),
         el('ul', { class: 'small' }, [el('li', { text: 'You see nothing of their plan now.' }), el('li', { text: 'If they stop answering our regular check ins, we email you to ask whether they are OK. One click says they are.' }), el('li', { text: 'If they die, you can report it here. They are emailed first and can cancel.' }), el('li', { text: 'After two reviewers verify it, you get their wishes, the documents to gather, a letter and each platform’s form.' }), el('li', { text: 'You can step down at any time.' })])
@@ -974,7 +976,7 @@
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
       var alert = c.status === 'accepted' && asked.filter(function (a) { return a.owner_id === c.owner_id; })[0];
-      var box = el('div', { class: 'box' + (alert ? ' on' : ''), 'data-owner': c.owner_name || '' }, [el('div', { class: 'row between' }, [el('h2', { style: 'margin:0', text: c.owner_name || 'Unnamed plan' }), el('span', { class: 'status ' + (alert ? 'warn' : c.status === 'accepted' ? 'ok' : 'warn'), text: alert ? 'Gone quiet' : c.status === 'accepted' ? 'You accepted' : 'Waiting for you' })])]);
+      var box = el('div', { class: 'box' + (alert ? ' on' : ''), 'data-owner': c.owner_name || '' }, [el('div', { class: 'row between' }, [el('h2', { style: 'margin:0', text: nm(c.owner_name) || 'Unnamed plan' }), el('span', { class: 'status ' + (alert ? 'warn' : c.status === 'accepted' ? 'ok' : 'warn'), text: alert ? 'Gone quiet' : c.status === 'accepted' ? 'You accepted' : 'Waiting for you' })])]);
       if (c.status === 'invited') {
         box.appendChild(el('div', { class: 'row', style: 'margin-top:12px' }, [el('a', { class: 'bp bs', href: '#/invite/' + c.invite_token, text: 'Open invitation' })]));
       } else {
@@ -991,7 +993,7 @@
   }
 
   function okBox(c, a) {
-    var who = c.owner_name || 'They';
+    var who = nm(c.owner_name) || 'They';
     var m = msgEl();
     var b = el('button', { type: 'button', class: 'bp bs', text: 'They are OK', 'data-ok': '' });
     b.addEventListener('click', function () {
@@ -1030,7 +1032,7 @@
     if (!data) return render(header('Plan', h1('This plan', 'is not open.'), 'It opens only after verification.'), 'Plan');
     var me = (await api.invitesForMe()).filter(function (c) { return c.owner_id === ownerId; })[0] || {};
     var mine = (await api.profile()).full_name;
-    render(header('Their plan', h1(data.ownerName || 'Their plan', 'account by account.'), 'Take one account at a time. Gather the documents, send the letter through the platform’s own form, and tick it off. You do not need their passwords.').concat(
+    render(header('Their plan', h1(nm(data.ownerName) || 'Their plan', 'account by account.'), 'Take one account at a time. Gather the documents, send the letter through the platform’s own form, and tick it off. You do not need their passwords.').concat(
       handover(data, { ownerId: ownerId, contactName: mine, relationship: me.relationship })
     ), 'Their plan');
   }

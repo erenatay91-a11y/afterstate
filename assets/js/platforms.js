@@ -492,6 +492,17 @@
     return keys.map(function (k) { return D[k]; }).filter(Boolean);
   };
 
+  // A name as people expect to read it: "eren atay" and "EREN ATAY" become "Eren Atay".
+  // A name typed with its own mix of capitals ("Anna van der Berg") is left as it is. Display only; stored data is not changed.
+  window.AFTERSTATE_NAME = function (s) {
+    s = String(s || '').trim().replace(/\s+/g, ' ');
+    if (!s) return '';
+    var loc = /[çğıöşüÇĞİÖŞÜ]/.test(s) ? 'tr' : undefined;
+    var low = s.toLocaleLowerCase(loc);
+    if (s !== low && s !== s.toLocaleUpperCase(loc)) return s;
+    return low.replace(/(^|[\s\-'’])(\S)/g, function (m, a, b) { return a + b.toLocaleUpperCase(loc); });
+  };
+
   // The letter a trusted contact sends with the platform's own form. English, because the platforms read English.
   window.AFTERSTATE_LETTER = function (opts) {
     var p = window.AFTERSTATE_PLATFORM(opts.platformId, opts.customName);
@@ -500,18 +511,19 @@
     var o = O[oid];
     if (!o || o.noLetter) return '';
     var docs = window.AFTERSTATE_NEEDS(p.id, oid, opts.customName);
+    var owner = window.AFTERSTATE_NAME(opts.ownerName), me = window.AFTERSTATE_NAME(opts.contactName);
     return [
       'To the ' + p.name + ' support team,',
       '',
-      'I am writing about the ' + p.name + (/ account$/i.test(p.name) ? '' : ' account') + ' of ' + (opts.ownerName || '[full name]') + ', who has passed away.' +
+      'I am writing about the ' + p.name + (/ account$/i.test(p.name) ? '' : ' account') + ' of ' + (owner || '[full name]') + ', who has passed away.' +
         (opts.accountHint ? ' The account is registered to ' + opts.accountHint + '.' : ''),
       'In their own written plan, they asked that you ' + o.request + '. I am asking you to do this.',
-      'I am ' + (opts.contactName || '[your name]') + (opts.relationship ? ', their ' + opts.relationship.toLowerCase() : '') + '.',
+      'I am ' + (me || '[your name]') + (opts.relationship ? ', their ' + opts.relationship.toLowerCase() : '') + '.',
       docs.length ? 'I have attached: ' + docs.join('; ') + '.' : null,
       '',
       'Thank you for your help.',
       '',
-      opts.contactName || '[your name]'
+      me || '[your name]'
     ].filter(function (l) { return l !== null; }).join('\n');
   };
 

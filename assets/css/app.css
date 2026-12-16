@@ -319,3 +319,11 @@
 }
 @media (max-width:420px){.dash-tiles{grid-template-columns:1fr 1fr}.tile-big{font-size:28px}}
 @media (prefers-reduced-motion:reduce){.ring-fg,.tile,.acard,.dash-steps li a,.app .opt,.app .doc,.app .have,.app input[type=checkbox],.app input[type=radio],.app input::before{transition:none}}
+
+/* build 7.15: catalog cards side by side. "I have this" gets its own line under the name and the badge,
+   so it never covers them. A card that is ticked spans the full row and keeps the pill on the right. */
+.pbrowse .box>label.row.between>.row,.pbrowse .box .pname{min-width:0}
+.pbrowse .box .pname h2{overflow-wrap:anywhere}
+@media (min-width:861px){
+.pbrowse .plist>.box:not(.on):not(:has(>label input[type="checkbox"]:checked))>label.row.between{flex-direction:column;align-items:flex-start;flex-wrap:nowrap;gap:12px}
+}
