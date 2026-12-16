@@ -166,3 +166,16 @@ Bilinmesi gerekenler:
 * `app_settings.payments_enabled` artık Buy butonunu etkilemez; tek anahtar `config.js` içindeki `liveOpen`.
 * İadeler henüz kayda yansımaz (sadece `transaction.completed` dinleniyor). İade olursa Paddle panelinden takip et.
 * Paddle'ın belgeleri site güvenlik kuralı (CSP) için alan adı listesi vermiyor. `vercel.json` içindeki Paddle adresleri Paddle.js'in kullandığı adreslere göre eklendi. Checkout açılmazsa tarayıcı konsolundaki "Content Security Policy" satırını bana gönder.
+
+## Ücretsiz plan sınırları (PR: afterstate-v16-free-plan)
+
+Ödemeyen kullanıcı: en fazla 3 hesap, güvenilir kişi daveti yok, check in maili yok, teslim yok. Ödeyen ve admin kullanıcılar etkilenmez. Sınırlar veritabanında uygulanır, sayfa sadece anlatır.
+
+1. Supabase > SQL Editor > `supabase/migrations/20261216130000_free_plan.sql` dosyasının tamamını yapıştır > Run. Mevcut herkesin 30 günü bu anda başlar.
+2. Supabase > Edge Functions > notify > Code: `supabase/functions/notify/index.ts` içeriğini yapıştır > Deploy. Yeni secret gerekmez.
+3. Silme önce **dry_run** modunda: her gün 09:00 UTC cron sadece listeler, hiçbir şey silmez, mail atmaz. Görmek için: `select * from public.free_cleanup_log order by run_at desc;`
+4. Hazır olunca açmak için: `update public.app_settings set free_cleanup_mode = 'on';` Kapatmak için `'off'`.
+
+Ayarlar (`public.app_settings`, Table Editor'dan da değişir): `free_account_limit` (3), `free_days` (30), `free_first_warning_day` (23), `free_last_warning_day` (29), `free_cleanup_mode` (dry_run), `count_sandbox_purchases` (false; sandbox test alımlarını ödeme saymak için true).
+
+Silinen: ödemeyen hesabın planı, final mesajı, kendi güvenilir kişileri ve hesabın kendisi. Biri onu güvenilir kişi olarak kabul ettiyse hesap kalır, sadece kendi planı silinir. Açık bir ölüm bildirimi olan hesaplara dokunulmaz. Eski migration'lar tekrar çalıştırılırsa bu dosyayı en son tekrar çalıştır.

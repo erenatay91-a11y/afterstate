@@ -34,6 +34,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000b1', 'ayse@example.com'),
   ('00000000-0000-0000-0000-0000000000c1', 'stranger2@example.com');
 update public.profiles set full_name = 'Ali Test' where id = '00000000-0000-0000-0000-0000000000a1';
+-- These owners bought the full plan (the free plan has no trusted contacts or check ins).
+insert into public.purchases (transaction_id, user_id, status, environment) values ('txn_paida1', '00000000-0000-0000-0000-0000000000a1', 'completed', 'production');
 
 -- Ali names Ayse, who accepts.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1', 'ali@example.com');

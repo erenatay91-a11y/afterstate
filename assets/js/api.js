@@ -164,6 +164,8 @@
         return { ownerName: prof.full_name, items: items, message: msg[0] ? msg[0].body : '' };
       },
       isAdmin: function () { return run(sb.rpc('is_admin')); },
+      // Paid or free, the free account limit and when an unpaid free plan would be deleted. Decided in the database.
+      planStatus: function () { return run(sb.rpc('my_plan_status')); },
       // Your own completed purchases in one Paddle environment (sandbox or production). Written only by the paddle-webhook function.
       purchases: async function (env) { var u = await uid(); if (!u) return []; return run(sb.from('purchases').select('transaction_id,status,occurred_at,environment').eq('user_id', u.id).eq('environment', env).order('occurred_at', { ascending: false })); },
       pendingReviews: async function () {
@@ -185,7 +187,7 @@
     function load() {
       try { var d = JSON.parse(localStorage.getItem(KEY)); if (d) return d; } catch (e) { /* start fresh */ }
       return { users: [], session: null, waitlist: [], profiles: {}, plan: [], messages: {}, contacts: [], requests: [], admins: [],
-        settings: { verification_enabled: false, payments_enabled: false, waiting_days: 0 }, outbox: [] };
+        settings: { verification_enabled: false, payments_enabled: false, waiting_days: 0 }, outbox: [], free: {} };
     }
     function save(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
     function id() { return 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
@@ -193,6 +195,10 @@
     function me(d) { var u = d.users.find(function (x) { return x.id === d.session; }); if (!u) fail('Please sign in again.'); return u; }
     function validEmail(e) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e || ''); }
     function isAdmin(d, u) { return d.admins.indexOf(u.id) >= 0; }
+    // Demo people have the full plan unless the demo panel switches them to the free plan.
+    var FREE_LIMIT = 3, FREE_DAYS = 30;
+    function isMember(d, uid) { return d.admins.indexOf(uid) >= 0 || !(d.free || {})[uid]; }
+    var FREE_CONTACTS = 'Trusted contacts come with the full plan. Buy Afterstate to invite someone.';
     function isReleased(d, ownerId, u) {
       return d.requests.some(function (r) {
         return r.owner_id === ownerId && r.status === 'verified' &&
@@ -200,7 +206,7 @@
       });
     }
     function newProfile(uid) {
-      return { id: uid, full_name: null, last_checkin_at: now(), checkin_days: 60, grace_days: 14, checkin_token: id(),
+      return { id: uid, full_name: null, last_checkin_at: now(), free_started_at: now(), checkin_days: 60, grace_days: 14, checkin_token: id(),
         checkin_reminders: 0, contacts_alerted_at: null, ok_confirmed_by: null };
     }
     function resetCheckin(p) { p.last_checkin_at = now(); p.checkin_reminders = 0; p.contacts_alerted_at = null; p.ok_confirmed_by = null; }
@@ -210,7 +216,7 @@
       var day = 864e5;
       Object.keys(d.profiles).forEach(function (uid) {
         var p = d.profiles[uid]; var u = d.users.find(function (x) { return x.id === uid; });
-        if (!u || p.contacts_alerted_at) return;
+        if (!u || p.contacts_alerted_at || !isMember(d, uid)) return;
         if (d.requests.some(function (r) { return r.owner_id === uid && r.status === 'verified'; })) return;
         var due = Date.parse(p.last_checkin_at) + p.checkin_days * day;
         var t = Date.now();
@@ -337,6 +343,9 @@
         return tx(function (d) {
           var u = me(d);
           var p = d.plan.find(function (x) { return x.owner_id === u.id && x.platform_id === item.platform_id; });
+          if (!p && !isMember(d, u.id) && d.plan.filter(function (x) { return x.owner_id === u.id; }).length >= FREE_LIMIT) {
+            fail('The free plan holds up to ' + FREE_LIMIT + ' accounts. Buy Afterstate to add more.');
+          }
           if (!p) { p = { id: id(), owner_id: u.id, platform_id: item.platform_id, created_at: now() }; d.plan.push(p); }
           p.outcome = item.outcome; p.account_hint = item.account_hint || null; p.note = item.note || null; p.updated_at = now();
           if (item.custom_name) p.custom_name = String(item.custom_name).slice(0, 80);
@@ -351,6 +360,7 @@
           var u = me(d);
           var email = (c.email || '').toLowerCase();
           if (!validEmail(email)) fail('Please enter a valid email address.');
+          if (!isMember(d, u.id)) fail(FREE_CONTACTS);
           if (email === u.email) fail('You cannot add yourself as a trusted contact');
           if (d.contacts.filter(function (x) { return x.owner_id === u.id; }).length >= 10) fail('A plan can have at most 10 trusted contacts');
           if (d.contacts.some(function (x) { return x.owner_id === u.id && x.email === email; })) fail('That is already saved.');
@@ -365,6 +375,7 @@
         return tx(function (d) {
           var u = me(d); var c = d.contacts.find(function (x) { return x.id === cid && x.owner_id === u.id; });
           if (!c) fail('Contact not found');
+          if (!isMember(d, u.id)) fail(FREE_CONTACTS);
           c.status = 'invited'; c.contact_user_id = null; c.invite_token = id(); c.invite_sent_at = now();
           mail(d, c.email, (c.owner_name || 'Someone') + ' named you as a trusted contact', appUrl('#/invite/' + c.invite_token));
           return { mail: { sent: true } };
@@ -443,6 +454,17 @@
         });
       },
       isAdmin: function () { return tx(function (d) { return isAdmin(d, me(d)); }); },
+      planStatus: function () {
+        return tx(function (d) {
+          var u = me(d); var p = d.profiles[u.id] || {};
+          var start = Date.parse(p.free_started_at || now());
+          return { member: isMember(d, u.id), admin: isAdmin(d, u), purchased_at: null, purchase_environment: null,
+            free_account_limit: FREE_LIMIT, free_days: FREE_DAYS,
+            accounts: d.plan.filter(function (x) { return x.owner_id === u.id; }).length,
+            free_started_at: new Date(start).toISOString(), delete_on: new Date(start + FREE_DAYS * 864e5).toISOString(),
+            keeps_account: d.contacts.some(function (c) { return c.contact_user_id === u.id && c.status === 'accepted'; }) };
+        });
+      },
       purchases: function () { return Promise.resolve([]); }, // demo mode never takes payments
       pendingReviews: function () {
         return tx(function (d) {
@@ -486,10 +508,15 @@
         // Moves time forward for every plan in this browser, then runs the daily check.
         skipDays: function (days) {
           var d = load(); var ms = days * 864e5;
-          Object.keys(d.profiles).forEach(function (k) { var p = d.profiles[k]; p.last_checkin_at = new Date(Date.parse(p.last_checkin_at) - ms).toISOString(); });
+          Object.keys(d.profiles).forEach(function (k) {
+            var p = d.profiles[k]; p.last_checkin_at = new Date(Date.parse(p.last_checkin_at) - ms).toISOString();
+            if (p.free_started_at) p.free_started_at = new Date(Date.parse(p.free_started_at) - ms).toISOString();
+          });
           save(d);
         },
         runDaily: function () { var d = load(); runDaily(d); save(d); },
+        // Switches the signed in demo person between the full plan and the free plan.
+        setFree: function (on) { var d = load(); var u = me(d); d.free = d.free || {}; if (on) d.free[u.id] = true; else delete d.free[u.id]; save(d); },
         makeMeAdmin: function () { var d = load(); var u = me(d); if (d.admins.indexOf(u.id) < 0) d.admins.push(u.id); save(d); },
         reset: function () { localStorage.removeItem(KEY); }
       }

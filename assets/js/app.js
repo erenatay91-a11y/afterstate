@@ -4,7 +4,7 @@
   var view = document.getElementById('view');
   var nav = document.getElementById('app-nav');
   var alerts = document.getElementById('alerts');
-  var state = { user: null, profile: null, admin: false, settings: { verification_enabled: false } };
+  var state = { user: null, profile: null, admin: false, plan: null, settings: { verification_enabled: false } };
 
   // ---------------------------------------------------------------- helpers
   function logo(p) { return window.AFTERSTATE_LOGO ? window.AFTERSTATE_LOGO(p.id, p.name) : null; }
@@ -42,6 +42,44 @@
   function h1(a, b) { return el('h1', {}, [a, b ? el('br') : null, b ? el('em', { text: b }) : null]); }
   function go(route) { location.hash = '#/' + route; }
 
+  // ---------------------------------------------------------------- free plan
+  // The database decides who has the full plan (my_plan_status). If that answer is missing,
+  // nothing is locked here: the database still enforces the limits on its own.
+  async function loadPlanStatus() {
+    try { state.plan = await api.planStatus(); } catch (e) { state.plan = null; }
+    return state.plan;
+  }
+  function isFree() { return !!(state.plan && state.plan.member === false); }
+  function freeLimit() { return (state.plan && state.plan.free_account_limit) || 3; }
+  function buyAction(text) {
+    var co = window.AfterstateCheckout;
+    if (api.mode === 'supabase' && co && co.buyVisible()) {
+      var bm = msgEl();
+      var b = el('button', { type: 'button', class: 'bp', 'data-buy-upsell': '', text: text || 'Buy Afterstate · 49 USD', onclick: function () {
+        bm.textContent = '';
+        busy(b, function () { return co.open(state.user).catch(function (e) { say(bm, errText(e)); }); });
+      } });
+      return el('div', {}, [b, bm]);
+    }
+    return el('a', { class: 'bp', href: '/pricing', 'data-buy-upsell': '', text: text || 'See the full plan · 49 USD' });
+  }
+  // A calm note for free plan people, with the one button that unlocks the rest.
+  function upsellBox(title, text, key) {
+    return el('div', { class: 'box', 'data-upsell': key || '' }, [
+      el('h2', { style: 'margin:0', text: title }),
+      el('p', { class: 'small', style: 'margin:6px 0 14px', text: text }),
+      buyAction()
+    ]);
+  }
+  function keepUntil() {
+    var d = state.plan && state.plan.delete_on;
+    if (!d) return '';
+    return state.plan.keeps_account
+      ? ' If you do not buy by ' + date(d) + ', we delete this free plan. Your account stays, because someone named you as their trusted contact.'
+      : ' If you do not buy by ' + date(d) + ', we delete this free plan and your account. We email you twice before that.';
+  }
+  var FREE_LIMIT_TEXT = function () { return 'The free plan holds up to ' + freeLimit() + ' accounts. Buy Afterstate to add as many as you like.'; };
+
   // ---------------------------------------------------------------- nav and alerts
   function drawNav(route) {
     nav.innerHTML = '';
@@ -57,7 +95,7 @@
 
   // Log out from the header, the Account page or a public page (/app/#/logout). Lands on the sign in form.
   async function logOut() {
-    state.user = null; state.profile = null; state.admin = false; // set first, so the sign out event does not redraw over this
+    state.user = null; state.profile = null; state.admin = false; state.plan = null; // set first, so the sign out event does not redraw over this
     history.replaceState(null, '', location.pathname + location.search);
     try { await api.signOut(); } catch (e) { /* the session is gone from this browser either way */ }
     nav.innerHTML = ''; alerts.innerHTML = '';
@@ -336,6 +374,7 @@
   async function setupView() {
     var s = setupView.s || (setupView.s = { step: 1, picks: {}, contact: null });
     var contacts = await api.contacts();
+    await loadPlanStatus();
     var steps = ['Your main accounts', 'Someone you trust', 'Check ins'];
     var progress = el('ol', { class: 'steps', 'aria-label': 'Setup steps' }, steps.map(function (t, i) {
       return el('li', { class: i + 1 === s.step ? 'now' : i + 1 < s.step ? 'done' : '', text: (i + 1) + '. ' + t });
@@ -350,7 +389,10 @@
       SETUP_PICKS.forEach(function (id) {
         var p = window.AFTERSTATE_PLATFORM(id);
         var cb = el('input', { type: 'checkbox', value: id, checked: !!s.picks[id] });
-        cb.addEventListener('change', function () { if (cb.checked) s.picks[id] = true; else delete s.picks[id]; });
+        cb.addEventListener('change', function () {
+          if (cb.checked && isFree() && Object.keys(s.picks).length >= freeLimit()) { cb.checked = false; return say(m, FREE_LIMIT_TEXT()); }
+          if (cb.checked) s.picks[id] = true; else delete s.picks[id];
+        });
         grid.appendChild(el('label', { class: 'pick', 'data-pick': id }, [cb, logo(p), el('span', { text: p.name })]));
       });
       var next = el('button', { type: 'button', class: 'bp', 'data-setup-next': '', text: 'Next →', onclick: function () {
@@ -360,7 +402,19 @@
       nodes.push(el('div', { class: 'box' }, [
         el('h2', { text: 'Which of these do you use?' }),
         el('p', { class: 'small', text: 'Each one gets the choice most people make, which you can change later. Never type a password anywhere in Afterstate.' }),
+        isFree() ? el('p', { class: 'tip', 'data-free-note': '', text: 'You are on the free plan, so you can pick up to ' + freeLimit() + ' accounts.' }) : null,
         grid, el('div', { class: 'row', style: 'margin-top:16px' }, [next]), m
+      ]));
+    } else if (s.step === 2 && isFree()) {
+      s.contact = null;
+      nodes.push(el('div', { class: 'box', 'data-setup-free-contact': '' }, [
+        el('h2', { text: 'Someone you trust' }),
+        el('p', { class: 'small', text: 'A trusted contact is the person who carries out your plan. Inviting one, the check ins and handing your plan over to them come with the full plan. On the free plan you can still write down your wishes, so they are ready when you buy.' }),
+        el('div', { class: 'row', style: 'margin-top:12px' }, [buyAction()]),
+        el('div', { class: 'row', style: 'margin-top:16px' }, [
+          el('button', { type: 'button', class: 'bl', text: '← Back', onclick: function () { s.step = 1; setupView(); } }),
+          el('button', { type: 'button', class: 'bl', 'data-setup-later': '', text: 'Next →', onclick: function () { s.step = 3; setupView(); } })
+        ]), m
       ]));
     } else if (s.step === 2) {
       var hasContact = contacts.length > 0;
@@ -401,6 +455,7 @@
       var back3 = el('button', { type: 'button', class: 'bl', text: '← Back', onclick: function () { s.step = 2; setupView(); } });
       var finish = el('button', { type: 'submit', class: 'bp', 'data-setup-finish': '', text: 'Finish setup' });
       var picked = Object.keys(s.picks);
+      if (isFree()) { picked = picked.slice(0, freeLimit()); s.contact = null; }
       nodes.push(el('form', { class: 'box', onsubmit: function (e) {
         e.preventDefault();
         busy(finish, async function () {
@@ -428,6 +483,7 @@
         el('h2', { text: 'How often should we check on you?' }),
         el('p', { class: 'small', text: 'We email you a one click “I’m still here” question. If you do not answer in time, we ask your trusted contacts whether you are OK. Silence alone never opens your plan.' }),
         field('Ask me', per), field('Then wait before asking my contacts', gr),
+        isFree() ? el('p', { class: 'tip', text: 'Check ins start once you buy Afterstate. Until then we do not email you.' }) : null,
         el('p', { class: 'small', text: 'You picked ' + picked.length + (picked.length === 1 ? ' account' : ' accounts') + (s.contact ? ' and ' + s.contact.name + ' as your trusted contact.' : '.') }),
         el('div', { class: 'row', style: 'margin-top:16px' }, [back3, finish]), m
       ]));
@@ -446,10 +502,20 @@
     var nodes = header('Your plan', h1('One wish', 'for each account.'), 'Find your accounts by category or search, and choose what should happen to each. Only choices the platform supports are offered. Never write a password here.');
     if (setupView.done) { nodes.push(el('p', { class: 'msg ok', 'data-setup-done': '', text: setupView.done })); setupView.done = null; }
     if (!state.profile.full_name) nodes.push(nameBox());
+    await loadPlanStatus();
+    var freeNote = el('p', { class: 'tip', 'data-free-plan': '' });
+    function drawFreeNote() {
+      if (!isFree()) { freeNote.hidden = true; return; }
+      var n = items.length, lim = freeLimit();
+      freeNote.textContent = 'Free plan: ' + n + ' of ' + lim + ' accounts used. Check ins and trusted contacts come with the full plan.' + keepUntil();
+    }
+    drawFreeNote();
+    if (isFree()) nodes.push(el('div', { class: 'box', 'data-upsell': 'plan' }, [freeNote, el('div', { class: 'row', style: 'margin-top:12px' }, [buyAction()])]));
+    var atLimit = function () { return isFree() && items.length >= freeLimit(); };
     if (!items.length) nodes.push(el('p', { class: 'tip', 'data-setup-link': '' }, ['Your accounts don’t know your wishes yet. ', el('a', { href: '#/setup', text: 'Start the 3 minute setup' }), ' and come back to fine tune.']));
 
     var count = el('p', { class: 'small', 'data-plan-count': '' });
-    function setCount() { count.textContent = Object.keys(byId).length + ' accounts in your plan · ' + all.length + ' platforms to choose from.'; }
+    function setCount() { count.textContent = Object.keys(byId).length + ' accounts in your plan · ' + all.length + ' platforms to choose from.'; drawFreeNote(); }
     setCount();
     nodes.push(count);
 
@@ -504,25 +570,29 @@
       var hint = el('input', { type: 'text', maxlength: '120', value: saved ? saved.account_hint || '' : '', placeholder: 'e.g. the email or username on the account' });
       var note = el('textarea', { maxlength: '1000', placeholder: p.cat === 'crypto' ? 'Where your family can find the wallet or device. Never the recovery phrase.' : 'Anything your family should know. Never a password.' });
       note.value = saved ? saved.note || '' : '';
-      var m = msgEl();
+      var m = msgEl(), lm = msgEl();
       var saveBtn = el('button', { type: 'button', class: 'bp bs', text: 'Save' });
       saveBtn.addEventListener('click', function () {
         var outcome = (opts.querySelector('input:checked') || {}).value;
         var text = note.value + ' ' + hint.value;
         var risky = /\b(password|passcode|pin|şifre|parola|seed|recovery phrase|mnemonic)\b/i.test(text) ||
           (p.cat === 'crypto' && /(\b[a-z]{3,8}\b[\s,]+){11,}/i.test(note.value));
+        if (!byId[p.id] && atLimit()) return say(m, FREE_LIMIT_TEXT());
         if (risky && !confirm('This may contain a password, PIN or recovery phrase. Never store those here. Save anyway?')) return;
         busy(saveBtn, async function () {
           try {
             var row = { platform_id: p.id, outcome: outcome, account_hint: hint.value.trim(), note: note.value.trim() };
             if (p.custom) row.custom_name = p.name;
             await api.savePlanItem(row);
+            if (!byId[p.id]) items.push(row);
             byId[p.id] = Object.assign(byId[p.id] || {}, row);
             box.classList.add('on'); say(m, 'Saved.', true); setCount(); drawTabs();
           } catch (err) { say(m, errText(err)); }
         });
       });
       have.addEventListener('change', function () {
+        lm.textContent = ''; lm.className = 'msg';
+        if (have.checked && !byId[p.id] && atLimit()) { have.checked = false; return say(lm, FREE_LIMIT_TEXT()); }
         bodyWrap.hidden = !have.checked;
         if (!have.checked && byId[p.id]) {
           api.removePlanItem(p.id).then(function () {
@@ -545,6 +615,7 @@
         el('span', { class: 'have' }, [have, el('span', { text: 'I have this' })])
       ]));
       box.appendChild(bodyWrap);
+      box.appendChild(lm);
       return box;
     }
 
@@ -556,6 +627,7 @@
         e.preventDefault();
         var n = name.value.trim();
         if (n.length < 2) return say(m, 'Please write the name of the account.');
+        if (atLimit()) return say(m, FREE_LIMIT_TEXT());
         busy(b, async function () {
           try {
             var pid = 'custom_' + Math.random().toString(36).slice(2, 10);
@@ -603,6 +675,10 @@
     var left = daysFromNow(next);
     var due = left <= 0;
     var nodes = header('Check ins', h1('Are you', 'still here?'), 'Every few weeks we email you one question. One click answers it. If you go quiet, we ask your trusted contacts whether you are OK. Silence alone never opens your plan.');
+    await loadPlanStatus();
+    if (isFree()) {
+      nodes.push(upsellBox('Check ins come with the full plan', 'On the free plan we do not send check in emails and we never contact anyone for you. Buy Afterstate once, and we start asking you on the rhythm you choose here.' + keepUntil(), 'checkin'));
+    }
 
     // 1. Where you stand, and the one button that matters.
     var m = msgEl();
@@ -695,13 +771,15 @@
   // ---------------------------------------------------------------- owner: contacts
   async function contactsView() {
     var list = await api.contacts();
+    await loadPlanStatus();
+    var free = isFree();
     var nodes = header('Trusted contacts', h1('Who should', 'carry out your plan?'), 'They get an invitation now, and nothing else. Your plan opens to them only after two reviewers verify your death and their authority.');
     if (!state.profile.full_name) nodes.push(nameBox());
     var labels = { invited: ['Invited', 'warn'], accepted: ['Accepted', 'ok'], declined: ['Declined', ''], revoked: ['Removed', ''] };
     list.forEach(function (c) {
       var m = msgEl();
       var actions = el('div', { class: 'row', style: 'margin-top:12px' });
-      if (c.status !== 'accepted') actions.appendChild(el('button', { type: 'button', class: 'bl', text: 'Send invitation again', onclick: function (e) {
+      if (c.status !== 'accepted' && !free) actions.appendChild(el('button', { type: 'button', class: 'bl', text: 'Send invitation again', onclick: function (e) {
         busy(e.target, async function () { try { var r = await api.resendInvite(c.id); say(m, r.mail && r.mail.sent === false ? 'Saved, but the email did not go out: ' + (r.mail.reason || 'try again later') : 'Invitation sent again.', !(r.mail && r.mail.sent === false)); } catch (err) { say(m, errText(err)); } });
       } }));
       if (c.status === 'accepted') actions.appendChild(el('button', { type: 'button', class: 'bl danger', text: 'Remove their access', onclick: function (e) {
@@ -721,6 +799,10 @@
       ]));
     });
     if (!list.length) nodes.push(el('p', { class: 'small', text: 'No trusted contacts yet. Most people pick one or two family members, ideally ones who read their email.' }));
+    if (free) {
+      nodes.push(upsellBox('Trusted contacts come with the full plan', 'Inviting someone, asking them whether you are OK and handing your plan over to them are part of the full plan. On the free plan nobody is invited or contacted.' + keepUntil(), 'contacts'));
+      return render(nodes, 'Trusted contacts');
+    }
 
     var name = el('input', { type: 'text', maxlength: '120', required: true });
     var email = el('input', { type: 'email', maxlength: '254', required: true, autocomplete: 'off' });
@@ -917,6 +999,21 @@
   // Founding membership: shown once live payments are open (paddle.liveOpen), in sandbox test mode, or when the person has bought.
   async function membershipBox() {
     var co = window.AfterstateCheckout;
+    await loadPlanStatus();
+    var st = state.plan;
+    if (st && st.member && st.admin && !st.purchased_at) {
+      return el('div', { class: 'member', 'data-member': 'admin' }, [
+        el('p', { class: 'member-h', text: 'Full plan' }),
+        el('p', { class: 'small', style: 'margin:6px 0 0', text: 'You are an Afterstate reviewer, so your plan has no free plan limits.' })
+      ]);
+    }
+    if (isFree()) {
+      return el('div', { class: 'member', 'data-member': 'free' }, [
+        el('p', { class: 'member-h', text: 'Free plan' }),
+        el('p', { class: 'small', style: 'margin:6px 0 12px', text: 'Up to ' + freeLimit() + ' accounts, with no check ins, trusted contacts or delivery. One payment of 49 USD unlocks the full plan, with no subscription.' + keepUntil() }),
+        buyAction('Buy now · 49 USD')
+      ]);
+    }
     if (!co || api.mode !== 'supabase') return null;
     var bought = [];
     try { bought = await api.purchases(co.environment); } catch (e) { bought = []; }
@@ -959,6 +1056,7 @@
     var accepted = contacts.filter(function (c) { return c.status === 'accepted'; }).length;
     var next = p.last_checkin_at ? Date.parse(p.last_checkin_at) + (p.checkin_days || 60) * DAY : null;
     var isMember = member && member.getAttribute('data-member') === 'bought';
+    var freeBadge = member && member.getAttribute('data-member') === 'free';
 
     // Who you are, at a glance, with the three things worth checking.
     var card = el('section', { class: 'acct', 'data-account': '' }, [
@@ -968,7 +1066,7 @@
           el('p', { class: 'acct-name', text: name || 'Name not added yet' }),
           el('p', { class: 'small', text: state.user.email })
         ]),
-        isMember ? el('span', { class: 'status ok', text: 'Founding member' }) : null
+        isMember ? el('span', { class: 'status ok', text: 'Founding member' }) : freeBadge ? el('span', { class: 'status warn', text: 'Free plan' }) : null
       ]),
       el('div', { class: 'acct-facts' }, [
         el('a', { class: 'fact', href: '#/plan' }, [el('span', { class: 'num', text: 'Plan' }), el('b', { text: String(items.length) }), el('span', { class: 'small', text: items.length === 1 ? 'account with your wishes' : 'accounts with your wishes' })]),
@@ -1055,6 +1153,7 @@
       el('button', { type: 'button', text: 'Verification: ' + (s.verification_enabled ? 'on' : 'off'), onclick: function () { api.demo.settings({ verification_enabled: !s.verification_enabled }); boot(); } }),
       el('button', { type: 'button', text: 'Payments: ' + (s.payments_enabled ? 'on' : 'off'), onclick: function () { api.demo.settings({ payments_enabled: !s.payments_enabled }); boot(); } }),
       state.user ? el('button', { type: 'button', text: 'Make me a reviewer', onclick: function () { api.demo.makeMeAdmin(); boot(); } }) : null,
+      state.user ? el('button', { type: 'button', 'data-demo-plan': '', text: 'Plan: ' + (isFree() ? 'free' : 'paid'), onclick: function () { api.demo.setFree(!isFree()); boot(); } }) : null,
       el('button', { type: 'button', text: '+30 days, daily check', 'data-skip': '30', onclick: function () { api.demo.skipDays(30); api.demo.runDaily(); route(); } }),
       el('button', { type: 'button', text: '+7 days, daily check', 'data-skip': '7', onclick: function () { api.demo.skipDays(7); api.demo.runDaily(); route(); } }),
       el('button', { type: 'button', text: 'Reset', onclick: function () { api.demo.reset(); location.href = '/app/?demo=1'; } })
@@ -1123,6 +1222,7 @@
     if (state.user) {
       state.profile = await api.profile();
       state.admin = !!(await api.isAdmin());
+      await loadPlanStatus();
       api.checkin().catch(function () {});
       var next = new URLSearchParams(location.search).get('next');
       if (next) {
@@ -1131,7 +1231,7 @@
         history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + '#' + next);
       }
       await drawAlerts();
-    } else { state.profile = null; state.admin = false; alerts.innerHTML = ''; }
+    } else { state.profile = null; state.admin = false; state.plan = null; alerts.innerHTML = ''; }
     route();
   }
 

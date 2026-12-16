@@ -32,7 +32,7 @@ insert into public.purchases (transaction_id, user_id, customer_id, price_id, st
 values ('txn_01abc', '00000000-0000-0000-0000-0000000000e1', 'ctm_01x', 'pri_01y', 'completed', 'USD', 4900, 'sandbox')
 on conflict (transaction_id) do update set updated_at = now();
 reset role;
-select pg_temp.check((select count(*) from public.purchases) = 1, 'same transaction is stored once');
+select pg_temp.check((select count(*) from public.purchases where transaction_id = 'txn_01abc') = 1, 'same transaction is stored once');
 select pg_temp.expect_error($$insert into public.purchases (transaction_id, status, environment) values ('txn_02', 'completed', 'test')$$, 'environment must be sandbox or production');
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1', 'buyer@example.com');
