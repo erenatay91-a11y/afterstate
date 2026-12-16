@@ -225,6 +225,20 @@ ok($$(dom, '[data-platform].on .pname .logo-ic').length === 3, 'chosen accounts 
 await goTo(dom, 'contacts', () => /Add a trusted contact/.test(text(dom)));
 await goTo(dom, 'plan', () => $(dom, '[data-platform=instagram]'));
 ok(dom.window.location.hash !== '#/setup', 'setup does not come back once it is done');
+await goTo(dom, 'home', () => $(dom, '[data-dash-progress]'));
+{
+  ok($(dom, '#app-nav a').textContent === 'Overview' && $(dom, '#app-nav a').getAttribute('aria-current') === 'page', 'the app menu starts with the overview');
+  const hero = $(dom, '[data-dash-progress]');
+  ok(hero.getAttribute('data-dash-progress') === '70' && $(dom, '.dash-hero .ring circle.ring-fg') && /3 of 5/.test(hero.textContent), 'the overview shows how complete the plan is, with a ring: name, accounts and check ins done, the contact half way');
+  ok($(dom, '[data-dash-step=contact]').classList.contains('half') && /Waiting for Ayşe to accept/.test($(dom, '[data-dash-step=contact]').textContent) && $(dom, '[data-dash-next]').getAttribute('data-dash-next') === 'contact', 'an invited contact counts half, and the next step points to contacts');
+  ok($(dom, '[data-tile=accounts] .tile-big').textContent === '3' && $$(dom, '[data-tile=accounts] .logo-ic').length === 3 && /0 of 3 name the exact account/.test($(dom, '[data-tile=accounts]').textContent), 'the accounts tile counts the plan and shows the logos');
+  ok($(dom, '[data-tile=contacts] .tile-big').textContent === '0' && /1 waiting/.test($(dom, '[data-tile=contacts]').textContent) && $$(dom, '[data-tile=contacts] .dash-av').length === 1, 'the contacts tile shows who accepted and who is waiting');
+  ok(/90 days/.test($(dom, '[data-tile=checkin]').textContent) && $(dom, '[data-tile=checkin] .bar i'), 'the check in tile shows the days left with a bar');
+  ok($$(dom, '.dash-accts .acard').length === 3 && /memorial/.test($(dom, '[data-acard=instagram]').textContent) && /Add which account/.test($(dom, '[data-acard=instagram]').textContent), 'each account in the plan shows its wish and whether it names the account');
+}
+dom.window.location.hash = '';
+await waitFor(() => $(dom, '[data-dash-progress]'), 'overview without a route');
+ok(true, 'the app opens on the overview');
 dom.window.close();
 
 dom = await signIn(store, 'owner@example.com');
@@ -237,6 +251,7 @@ const nameForm = [...dom.window.document.querySelectorAll('form')].find((f) => /
 type(dom, nameForm.querySelector('input'), 'Eren Test'); submit(dom, nameForm);
 await waitFor(() => /letters your family sends/.test(text(dom)), 'name saved');
 ok(true, 'owner saves name');
+ok($(dom, '[data-platform=instagram] .have input[type=checkbox]') && /I have this/.test($(dom, '[data-platform=instagram] .have').textContent), 'each platform has an I have this pill');
 
 async function addPlatform(id, outcome, hint, note) {
   const box = await waitFor(() => $(dom, `[data-platform=${id}]`), 'box ' + id);
@@ -294,6 +309,7 @@ await goTo(dom, 'preview', () => $$(dom, '[data-handover]').length === 4);
 const prevLetter = $(dom, '[data-handover=instagram] textarea').value;
 ok(/Eren Test/.test(prevLetter) && /delete the account/.test(prevLetter) && /@erentest/.test(prevLetter), 'preview letter has name, wish and account');
 ok(/close family/.test($(dom, '[data-handover=instagram] .docs').textContent), 'deletion adds the family proof document');
+ok($$(dom, '[data-handover=instagram] .docs label.doc input[type=checkbox]').length > 1 && $(dom, '[data-handover=instagram] textarea.letter'), 'documents are a checklist of clickable rows, and the letter has its own sheet');
 ok(!$(dom, '[data-handover=metamask] textarea') && /scammer/.test($(dom, '[data-handover=metamask]').textContent) && /desk drawer/.test($(dom, '[data-handover=metamask]').textContent), 'a wallet gets the owner note and a scam warning, no letter');
 const customLetter = [...dom.window.document.querySelectorAll('[data-handover]')].find((b) => /Old photo forum/.test(b.textContent)).querySelector('textarea').value;
 ok(/To the Old photo forum support team/.test(customLetter) && /close the account/.test(customLetter), 'a custom account gets its own letter');

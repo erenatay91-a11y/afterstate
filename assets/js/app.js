@@ -46,7 +46,7 @@
   function drawNav(route) {
     nav.innerHTML = '';
     if (!state.user) return;
-    var items = [['plan', 'Plan'], ['checkin', 'Check ins'], ['contacts', 'Contacts'], ['message', 'Message'], ['preview', 'Preview'], ['trusted', 'Trusted by']];
+    var items = [['home', 'Overview'], ['plan', 'Plan'], ['checkin', 'Check ins'], ['contacts', 'Contacts'], ['message', 'Message'], ['preview', 'Preview'], ['trusted', 'Trusted by']];
     if (state.admin) items.push(['admin', 'Review']);
     items.push(['account', 'Account']);
     items.forEach(function (i) {
@@ -183,6 +183,145 @@
       p.sourceUrl ? el('a', { href: p.sourceUrl, target: '_blank', rel: 'noopener', text: 'Official page ↗' }) : null]);
     return el('p', { class: 'mono src' }, ['Not checked yet on ' + p.name + '’s own pages. ',
       p.help ? el('a', { href: p.help, target: '_blank', rel: 'noopener', text: 'Their help page ↗' }) : null]);
+  }
+
+  // ---------------------------------------------------------------- owner: overview (the first page after sign in)
+  // A calm summary of the plan: how complete it is, which accounts are ready, who is trusted, the next check in.
+  // It only reads. Every change happens on the page each tile links to.
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs, kids) {
+    var n = document.createElementNS(SVGNS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    (kids || []).forEach(function (c) { if (c) n.appendChild(c); });
+    return n;
+  }
+  // Progress ring: share is 0 to 1.
+  function ring(share, size) {
+    var r = 44, c = 2 * Math.PI * r;
+    return svg('svg', { class: 'ring', viewBox: '0 0 100 100', width: size, height: size, 'aria-hidden': 'true' }, [
+      svg('circle', { class: 'ring-bg', cx: 50, cy: 50, r: r }),
+      svg('circle', { class: 'ring-fg', cx: 50, cy: 50, r: r, 'stroke-dasharray': c.toFixed(2), 'stroke-dashoffset': (c * (1 - Math.max(0, Math.min(1, share)))).toFixed(2), transform: 'rotate(-90 50 50)' })
+    ]);
+  }
+  function initial(s) { return (s || '?').trim().charAt(0).toUpperCase() || '?'; }
+
+  async function homeView() {
+    var co = window.AfterstateCheckout;
+    var got = await Promise.all([
+      api.plan().catch(function () { return []; }),
+      api.contacts().catch(function () { return []; }),
+      api.profile(),
+      api.message().catch(function () { return null; }),
+      co && api.mode === 'supabase' ? api.purchases(co.environment).catch(function () { return []; }) : Promise.resolve([])
+    ]);
+    var items = got[0], contacts = got[1], bought = got[4];
+    state.profile = got[2] || state.profile;
+    var p = state.profile || {};
+    var name = (p.full_name || '').trim();
+    var first = name.split(/\s+/)[0];
+    var accepted = contacts.filter(function (c) { return c.status === 'accepted'; });
+    var invited = contacts.filter(function (c) { return c.status === 'invited'; });
+    var hasMessage = !!(got[3] && (got[3].body || '').trim());
+    var per = p.checkin_days || 60;
+    var last = p.last_checkin_at ? Date.parse(p.last_checkin_at) : null;
+    var next = last ? last + per * DAY : null;
+    var left = next ? daysFromNow(next) : null;
+    var due = left !== null && left <= 0;
+    var ready = items.filter(function (i) { return (i.account_hint || '').trim(); }).length;
+
+    // What makes a plan complete, in the order people usually do it.
+    var steps = [
+      { key: 'name', done: !!name, label: 'Your full name', hint: name ? name : 'The letters use your legal name.', href: '#/account', go: 'Add your name' },
+      { key: 'plan', done: items.length > 0, label: 'Wishes for your accounts', hint: items.length ? items.length + (items.length === 1 ? ' account' : ' accounts') + ' with a wish' : 'Pick your accounts and what should happen to each.', href: '#/plan', go: 'Choose your accounts' },
+      { key: 'contact', done: accepted.length > 0, half: invited.length > 0, label: 'A trusted contact who accepted', hint: accepted.length ? accepted.map(function (c) { return c.name; }).join(', ') : invited.length ? 'Waiting for ' + invited.map(function (c) { return c.name; }).join(', ') + ' to accept.' : 'Someone we ask if you go quiet.', href: '#/contacts', go: invited.length ? 'See your invitations' : 'Add a trusted contact' },
+      { key: 'checkin', done: !!next && !due, label: 'Check ins on track', hint: next ? (due ? 'Your answer is due.' : 'Next question on ' + date(next) + '.') : 'Choose how often we ask.', href: '#/checkin', go: due ? 'Answer now' : 'Set your check ins' },
+      { key: 'message', done: hasMessage, optional: true, label: 'A final message', hint: hasMessage ? 'Written. Only read after verification.' : 'Optional, a few words for the people you love.', href: '#/message', go: 'Write a message' }
+    ];
+    var score = steps.reduce(function (s, x) { return s + (x.done ? 1 : x.half ? 0.5 : 0); }, 0);
+    var share = score / steps.length;
+    var doneN = steps.filter(function (x) { return x.done; }).length;
+    var nextStep = steps.filter(function (x) { return !x.done; })[0];
+
+    var nodes = header('Overview', first ? h1('Good to see you,', first + '.') : h1('Your plan,', 'at a glance.'), 'Where your plan stands today. Open any part to change it.');
+
+    // 1. How complete the plan is, and the one next step.
+    nodes.push(el('section', { class: 'dash-hero', 'data-dash-progress': String(Math.round(share * 100)) }, [
+      el('div', { class: 'dash-score' }, [
+        el('div', { class: 'ring-wrap' }, [ring(share, 148), el('span', { class: 'ring-num' }, [String(Math.round(share * 100)), el('small', { text: '%' })])]),
+        el('div', { class: 'dash-score-t' }, [
+          el('span', { class: 'num', text: 'Your plan' }),
+          el('p', { class: 'dash-big' }, doneN === steps.length ? ['Everything ', el('em', { text: 'is in place.' })] : [doneN + ' of ' + steps.length + ' ', el('em', { text: 'in place.' })]),
+          nextStep ? el('a', { class: 'bp', href: nextStep.href, 'data-dash-next': nextStep.key, text: nextStep.go + ' →' }) : el('a', { class: 'bl', href: '#/preview', text: 'Preview what your contacts see' })
+        ])
+      ]),
+      el('ol', { class: 'dash-steps' }, steps.map(function (x) {
+        return el('li', { class: x.done ? 'done' : x.half ? 'half' : '', 'data-dash-step': x.key }, [
+          el('a', { href: x.href }, [
+            el('span', { class: 'dash-tick', 'aria-hidden': 'true' }),
+            el('span', { class: 'dash-step-t' }, [el('b', { text: x.label + (x.optional ? ' (optional)' : '') }), el('span', { class: 'small', text: x.hint })]),
+            el('span', { class: 'sr', text: x.done ? ', done' : ', not done yet' })
+          ])
+        ]);
+      }))
+    ]));
+
+    // 2. Four tiles: accounts, contacts, check in, membership.
+    var logos = el('span', { class: 'dash-logos', 'aria-hidden': 'true' }, items.slice(0, 6).map(function (i) {
+      var pl = window.AFTERSTATE_PLATFORM(i.platform_id, i.custom_name); return pl ? logo(pl) : null;
+    }));
+    if (items.length > 6) logos.appendChild(el('span', { class: 'dash-more', text: '+' + (items.length - 6) }));
+    var people = el('span', { class: 'dash-people', 'aria-hidden': 'true' }, contacts.filter(function (c) { return c.status === 'accepted' || c.status === 'invited'; }).slice(0, 5).map(function (c) {
+      return el('span', { class: 'dash-av' + (c.status === 'accepted' ? ' ok' : ''), title: c.name, text: initial(c.name) });
+    }));
+    var elapsed = next ? Math.max(0, Math.min(1, 1 - left / per)) : 0;
+    var member = bought && bought.length;
+    nodes.push(el('div', { class: 'dash-tiles' }, [
+      el('a', { class: 'tile', href: '#/plan', 'data-tile': 'accounts' }, [
+        el('span', { class: 'num', text: 'Accounts' }),
+        el('b', { class: 'tile-big', text: String(items.length) }),
+        el('span', { class: 'small', text: items.length ? ready + ' of ' + items.length + ' name the exact account' : 'None in your plan yet' }),
+        items.length ? logos : null
+      ]),
+      el('a', { class: 'tile', href: '#/contacts', 'data-tile': 'contacts' }, [
+        el('span', { class: 'num', text: 'Trusted contacts' }),
+        el('b', { class: 'tile-big', text: String(accepted.length) }),
+        el('span', { class: 'small', text: 'accepted' + (invited.length ? ', ' + invited.length + ' waiting' : '') }),
+        contacts.length ? people : null
+      ]),
+      el('a', { class: 'tile' + (due ? ' due' : ''), href: '#/checkin', 'data-tile': 'checkin' }, [
+        el('span', { class: 'num', text: 'Next check in' }),
+        el('b', { class: 'tile-big', text: next ? (due ? 'Due' : left === 1 ? '1 day' : left + ' days') : 'Not set' }),
+        el('span', { class: 'small', text: next ? (due ? 'We asked on ' + date(next) : date(next) + ' · every ' + per + ' days') : 'Choose how often we ask' }),
+        next ? el('span', { class: 'bar', role: 'img', 'aria-label': Math.round(elapsed * 100) + '% of the time to the next check in has passed' }, [el('i', { style: 'width:' + Math.round(elapsed * 100) + '%' })]) : null
+      ]),
+      el('a', { class: 'tile', href: '#/account', 'data-tile': 'membership' }, [
+        el('span', { class: 'num', text: 'Membership' }),
+        el('b', { class: 'tile-big', text: member ? 'Founding' : 'Not yet' }),
+        el('span', { class: 'small', text: member ? 'member since ' + date(bought[bought.length - 1].occurred_at) : 'See it on your account' })
+      ])
+    ]));
+
+    // 3. The accounts themselves, each with its wish and whether it names the exact account.
+    if (items.length) {
+      var grid = el('div', { class: 'dash-accts' });
+      items.forEach(function (i) {
+        var pl = window.AFTERSTATE_PLATFORM(i.platform_id, i.custom_name);
+        if (!pl) return;
+        var o = window.AFTERSTATE_OUTCOME(window.AFTERSTATE_OUTCOME_FOR(pl, i.outcome)) || {};
+        var named = !!(i.account_hint || '').trim();
+        grid.appendChild(el('a', { class: 'acard', href: '#/plan', 'data-acard': pl.id }, [
+          el('span', { class: 'pname' }, [logo(pl), el('b', { text: pl.name })]),
+          el('span', { class: 'acard-o', text: o.label || '' }),
+          el('span', { class: 'status ' + (named ? 'ok' : ''), text: named ? 'Ready' : 'Add which account' })
+        ]));
+      });
+      nodes.push(el('section', { class: 'dash-sec' }, [
+        el('div', { class: 'row between' }, [el('h2', { text: 'Your accounts' }), el('a', { class: 'bl', href: '#/plan', text: 'Open the plan' })]),
+        el('p', { class: 'small', text: 'Naming the exact account, such as the email or username, helps your family find it.' }),
+        grid
+      ]));
+    }
+    render(nodes, 'Overview');
   }
 
   // ---------------------------------------------------------------- owner: first time setup
@@ -403,7 +542,7 @@
       bodyWrap.appendChild(m);
       box.appendChild(el('label', { class: 'row between', style: 'cursor:pointer' }, [
         el('span', { class: 'row' }, [el('span', { class: 'pname' }, [logo(p), el('h2', { style: 'margin:0', text: p.name })]), badge]),
-        el('span', { class: 'row' }, [have, el('span', { class: 'mono', style: 'font-size:12px', text: 'I have this' })])
+        el('span', { class: 'have' }, [have, el('span', { text: 'I have this' })])
       ]));
       box.appendChild(bodyWrap);
       return box;
@@ -609,7 +748,7 @@
   // ---------------------------------------------------------------- owner: message
   async function messageView() {
     var existing = await api.message();
-    var ta = el('textarea', { maxlength: '5000', style: 'min-height:260px' });
+    var ta = el('textarea', { maxlength: '5000', class: 'msg-body', style: 'min-height:260px' });
     ta.value = existing ? existing.body : '';
     var m = msgEl();
     var b = el('button', { type: 'submit', class: 'bp', text: 'Save message' });
@@ -649,7 +788,7 @@
       window.AFTERSTATE_NEEDS(p.id, oid, it.custom_name).forEach(function (d, i) {
         var k = key + '_' + i;
         var cb = el('input', { type: 'checkbox', checked: localStorage.getItem(k) === '1', onchange: function () { localStorage.setItem(k, cb.checked ? '1' : '0'); } });
-        docs.appendChild(el('li', {}, [cb, el('span', { text: d })]));
+        docs.appendChild(el('li', {}, [el('label', { class: 'doc' }, [cb, el('span', { text: d })])]));
       });
       var letter = el('textarea', { class: 'letter', readonly: true, 'aria-label': 'Request letter for ' + p.name });
       letter.value = window.AFTERSTATE_LETTER({ platformId: p.id, customName: it.custom_name, outcome: oid, ownerName: data.ownerName, accountHint: it.account_hint, contactName: opts.contactName, relationship: opts.relationship });
@@ -942,7 +1081,7 @@
       return; // Supabase is finishing the sign in; onAuth will route
     }
     var parts = h.split('/');
-    var name = parts[0] || 'plan';
+    var name = parts[0] || 'home';
     if (name === 'logout') return logOut();
     drawNav(name);
     if (!state.user) return name === 'invite'
@@ -950,12 +1089,13 @@
       : name === 'signup' ? signInView(null, null, 'signup')
       : signInView(h ? '/' + h : null, null);
     try {
-      if (name === 'plan' && !setupDone() && api.mode !== 'closed') {
+      if ((name === 'plan' || name === 'home') && !setupDone() && api.mode !== 'closed') {
         var first = await api.plan();
         if (!first.length && !(await api.contacts()).length) { go('setup'); return; }
         markSetupDone();
-        await planView();
+        await (name === 'home' ? homeView() : planView());
       }
+      else if (name === 'home') await homeView();
       else if (name === 'plan') await planView();
       else if (name === 'setup') await setupView();
       else if (name === 'checkin') await checkinView();
@@ -970,7 +1110,7 @@
       else if (name === 'set-password') setPasswordView(true);
       else if (name === 'password') setPasswordView(false);
       else if (name === 'admin') await adminView();
-      else go('plan');
+      else go('home');
     } catch (err) {
       render([el('p', { class: 'msg err', text: errText(err) })], 'Error');
     }
