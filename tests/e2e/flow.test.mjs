@@ -137,13 +137,13 @@ ok($$(dom, '#how .ft').length === 3 && $$(dom, '#how img').length === 3, 'landin
 ok(!$(dom, '#solution') && $(dom, '#problem .pgrid') && $$(dom, '#problem .pgrid .pi').length === 3, 'the problem boxes sit under the problem text, and there is one solution section');
 ok(['top', 'problem', 'how'].every((id, i, a) => !i || $(dom, '#' + a[i - 1]).compareDocumentPosition($(dom, '#' + id)) & 4) && $(dom, '#how').compareDocumentPosition($(dom, '.sec.dark')) & 4, 'the page runs hero, problem, how it works, then the dark safety block');
 ok($$(dom, '.sec.dark .sgrid .si').length === 3, 'the safety points sit under the safety text');
-ok(/150\+/.test($(dom, '[data-platform-count]').textContent), 'landing counts the platforms from the catalog');
+ok($(dom, '[data-platform-count]').textContent === String(dom.window.AFTERSTATE_PLATFORMS.length) && $(dom, '#how [data-checked-count]').textContent === '40' && $(dom, '[data-category-count]').textContent === String(dom.window.AFTERSTATE_CATEGORIES.length), 'landing gives the exact number of listed platforms, categories and checked platforms');
 ok(!$(dom, 'form[data-waitlist]') && !$(dom, '#pricing'), 'landing is simple: no waitlist form, no pricing block');
 {
   const hero = $(dom, '.hero-tree');
   ok(hero && hero.querySelector('.hero-img img[src="/assets/img/hero-tree.webp"]') && fs.existsSync(path.join(ROOT, 'assets/img/hero-tree.webp')) && fs.existsSync(path.join(ROOT, 'assets/img/hero-tree-960.webp')),
     'the hero shows the olive tree photo, with a smaller one for phones');
-  ok(/^Your accounts\s*outlive you\.$/.test(hero.querySelector('h1').textContent.trim()) && /Leave clear instructions for the people you trust\./.test(hero.textContent), 'the hero has the new headline and line');
+  ok(/^Your accounts\s*outlive you\.$/.test(hero.querySelector('h1').textContent.trim()) && /Choose what happens to each of your accounts\. Your family gets your wishes, a ready letter, the documents to gather and each platform’s official form\./.test(hero.textContent), 'the hero has the new headline and line');
   ok(hero.querySelector('h1 em').textContent === 'outlive you.' && $(dom, '#how .h2l em'), 'headlines keep the italic red second part, like the rest of the site');
   ok(hero.nextElementSibling && hero.nextElementSibling.id === 'problem', 'the problem comes right after the hero');
 }
@@ -162,7 +162,7 @@ ok($(dom, '#p-tabs button[data-cat=top] .cnt').textContent === '40' && $(dom, '#
   const unconfirmed = top.filter((d) => !d.querySelector('[data-checked]'));
   ok(unconfirmed.map((d) => d.dataset.platform).sort().join(',') === 'bank,credit_card,tiktok,whatsapp' && unconfirmed.every((d) => /Not checked yet/.test(d.textContent)),
     'the four we could not confirm stay marked as not checked');
-  ok($(dom, '[data-checked-count]').textContent === '40', 'the page says 40 platforms are checked');
+  ok($(dom, '[data-checked-count]').textContent === '40' && $(dom, '.pcount [data-platform-count]').textContent === String(dom.window.AFTERSTATE_PLATFORMS.length) && $(dom, '[data-unchecked-count]').textContent === String(dom.window.AFTERSTATE_PLATFORMS.length - 40), 'the page separates listed, checked and not yet checked platforms');
   ok(top.every((d) => d.querySelector('summary .logo-ic svg')), 'every platform on the list has a logo');
   ok($(dom, '[data-platform=instagram] .logo-ic path') && $(dom, '[data-platform=linkedin] .logo-ic text').textContent === 'in' && $(dom, '[data-platform=bank] .logo-ic path[stroke]'),
     'logos are brand marks, letter tiles for brands without one, and line icons for generic accounts');
@@ -630,7 +630,11 @@ dom.window.close();
     const h = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\s+/g, ' ');
     ok(/within 30 days of starting/.test(h) && /We email you twice before that/.test(h), f + ' explains that unpaid free plans are deleted after 30 days, with two emails first');
   }
-  ok(/up to 3 accounts/.test(fs.readFileSync(path.join(ROOT, 'pricing.html'), 'utf8')), 'pricing names the 3 account free plan');
+  ok(/up to 3 accounts/i.test(fs.readFileSync(path.join(ROOT, 'pricing.html'), 'utf8')), 'pricing names the 3 account free plan');
+  {
+    const h = fs.readFileSync(path.join(ROOT, 'pricing.html'), 'utf8');
+    ok(/class="pcard pcard-main"[\s\S]*\$49[\s\S]*data-buy[\s\S]*class="pcard"[\s\S]*Up to 3 accounts[\s\S]*data-free-start/.test(h), 'pricing shows the 49 USD plan and the free plan as two cards, each with its button');
+  }
   ok(!/Payments are not open|data-pilot/.test(fs.readFileSync(path.join(ROOT, 'pricing.html'), 'utf8')), 'pricing no longer says payments are closed for the pilot');
   ok(!/payments, may be switched off|12\. Pilot/.test(fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8')), 'terms no longer say payments may be switched off for the pilot');
 }

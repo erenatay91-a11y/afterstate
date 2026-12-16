@@ -174,7 +174,7 @@
     ]);
     var titles = {
       signin: ['Sign in', h1('Your plan,', 'in one place.'), note || 'Sign in with your email and password. You stay signed in on this device until you sign out.'],
-      signup: ['Create account', h1('Start your plan,', 'it takes minutes.'), note || 'Create an account with your email and a password. We send one email to confirm it is yours.'],
+      signup: ['Create account', h1('Start your plan,', 'it takes minutes.'), note || 'Create an account with your email and a password. We send one email to confirm it is yours. You start on the free plan: up to 3 accounts, no check ins or trusted contacts. If you do not buy within 30 days, we delete the free plan and your account, and we email you twice before that.'],
       forgot: ['Reset password', h1('Forgot your', 'password?'), 'We email you a link. It opens a page where you choose a new password.'],
       link: ['Sign in by email', h1('No password', 'at hand?'), 'We email you a link that signs you in on this device.']
     };
