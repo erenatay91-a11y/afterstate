@@ -274,3 +274,11 @@ body{overflow-x:clip}
 .price{font-family:'EB Garamond',serif;font-size:clamp(44px,6vw,64px);line-height:1;margin:0 0 12px;color:var(--ink)}
 .price .small{font-size:13px;letter-spacing:1px;text-transform:uppercase;vertical-align:middle}
 .buy{margin-top:24px;padding-top:4px}
+
+/* build 7.6: footer rows share one centre line; header knows when you are signed in */
+.foot .wrap{align-items:center}
+.foot .wrap>span{padding:12px 0;line-height:1.4}
+.foot nav a{line-height:1.4}
+.signed-in .nav [data-signin],.signed-in .nav .ni>[data-start]{visibility:hidden}
+@media (min-width:761px){.nl a.nl-out{position:relative;margin-left:2px;padding-left:22px}.nl a.nl-out::before{content:"";position:absolute;left:0;top:50%;height:14px;margin-top:-7px;border-left:1px solid var(--r)}}
+@media (max-width:760px){.foot .wrap{align-items:flex-start}.foot .wrap>span{padding:12px 0 4px}}

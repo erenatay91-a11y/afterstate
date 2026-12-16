@@ -46,11 +46,23 @@
   function drawNav(route) {
     nav.innerHTML = '';
     if (!state.user) return;
-    var items = [['plan', 'Plan'], ['checkin', 'Check ins'], ['contacts', 'Contacts'], ['message', 'Message'], ['preview', 'Preview'], ['trusted', 'Trusted by'], ['account', 'Account']];
+    var items = [['plan', 'Plan'], ['checkin', 'Check ins'], ['contacts', 'Contacts'], ['message', 'Message'], ['preview', 'Preview'], ['trusted', 'Trusted by']];
     if (state.admin) items.push(['admin', 'Review']);
+    items.push(['account', 'Account']);
     items.forEach(function (i) {
       nav.appendChild(el('a', { href: '#/' + i[0], text: i[1], 'aria-current': route === i[0] ? 'page' : null }));
     });
+    nav.appendChild(el('a', { href: '#/logout', class: 'nl-out', 'data-signout': '', text: 'Log out' }));
+  }
+
+  // Log out from the header, the Account page or a public page (/app/#/logout). Lands on the sign in form.
+  async function logOut() {
+    state.user = null; state.profile = null; state.admin = false; // set first, so the sign out event does not redraw over this
+    history.replaceState(null, '', location.pathname + location.search);
+    try { await api.signOut(); } catch (e) { /* the session is gone from this browser either way */ }
+    nav.innerHTML = ''; alerts.innerHTML = '';
+    signInView(null, 'You are logged out on this device. Sign in again any time.');
+    drawDemo();
   }
   async function drawAlerts() {
     alerts.innerHTML = '';
@@ -426,59 +438,105 @@
   }
 
   // ---------------------------------------------------------------- owner: check ins
-  var PERIODS = [[30, 'Every 30 days'], [60, 'Every 60 days'], [90, 'Every 90 days'], [180, 'Every 6 months']];
+  var PERIODS = [[30, '30 days'], [60, '60 days'], [90, '90 days'], [180, '6 months']];
   var GRACE = [[7, '7 days'], [14, '14 days'], [30, '30 days']];
+  var DAY = 864e5;
+  function daysFromNow(t) { return Math.ceil((t - Date.now()) / DAY); }
+  // A row of pill shaped radio buttons: one tap picks, and every choice stays visible.
+  function chips(name, label, opts, value, onchange) {
+    var g = el('div', { class: 'chips', role: 'radiogroup', 'aria-label': label });
+    opts.forEach(function (o) {
+      var r = el('input', { type: 'radio', name: name, value: String(o[0]), checked: Number(value) === o[0], onchange: onchange });
+      g.appendChild(el('label', { class: 'chip' }, [r, el('span', { text: o[1] })]));
+    });
+    return el('fieldset', { class: 'chipset' }, [el('legend', { text: label }), g]);
+  }
+  function picked(form, name) { var r = form.querySelector('input[name="' + name + '"]:checked'); return r ? Number(r.value) : null; }
+
   async function checkinView() {
     state.profile = await api.profile();
     var p = state.profile;
     var list = await api.contacts();
     var accepted = list.filter(function (c) { return c.status === 'accepted'; });
-    var day = 864e5;
-    var next = new Date(Date.parse(p.last_checkin_at) + p.checkin_days * day);
+    var waiting = list.filter(function (c) { return c.status === 'invited'; });
+    var last = Date.parse(p.last_checkin_at);
+    var next = last + p.checkin_days * DAY;
+    var left = daysFromNow(next);
+    var due = left <= 0;
     var nodes = header('Check ins', h1('Are you', 'still here?'), 'Every few weeks we email you one question. One click answers it. If you go quiet, we ask your trusted contacts whether you are OK. Silence alone never opens your plan.');
 
+    // 1. Where you stand, and the one button that matters.
     var m = msgEl();
-    var here = el('button', { type: 'button', class: 'bp', text: 'I’m still here', onclick: function () {
+    var here = el('button', { type: 'button', class: 'bp', 'data-checkin-now': '', text: 'I’m still here', onclick: function () {
       busy(here, async function () { try { await api.checkin(); await checkinView(); } catch (err) { say(m, errText(err)); } });
     } });
-    nodes.push(el('div', { class: 'box on', 'data-checkin-status': '' }, [
-      el('div', { class: 'row between' }, [el('h2', { style: 'margin:0', text: 'You’re checked in' }), el('span', { class: 'status ok', text: 'Active' })]),
-      el('p', { class: 'small', style: 'margin:8px 0 0', text: 'Last check in: ' + date(p.last_checkin_at) + '. Next question: ' + date(next) + '. Signing in also counts.' }),
-      p.ok_confirmed_by ? el('p', { class: 'small', style: 'margin:8px 0 0', text: p.ok_confirmed_by + ' told us you are OK.' }) : null,
-      el('div', { class: 'row', style: 'margin-top:14px' }, [here]), m
-    ]));
-
-    if (!accepted.length) nodes.push(el('p', { class: 'tip', text: 'Nobody has accepted your invitation yet, so there is nobody to ask if you go quiet. Add a trusted contact and ask them to accept.' }));
-
-    var per = el('select', { 'aria-label': 'How often' });
-    PERIODS.forEach(function (o) { per.appendChild(el('option', { value: String(o[0]), text: o[1] })); });
-    per.value = String(p.checkin_days);
-    var gr = el('select', { 'aria-label': 'How long to wait' });
-    GRACE.forEach(function (o) { gr.appendChild(el('option', { value: String(o[0]), text: o[1] })); });
-    gr.value = String(p.grace_days);
-    var sm = msgEl();
-    var sb = el('button', { type: 'submit', class: 'bp bs', text: 'Save' });
-    nodes.push(el('form', { class: 'box', 'data-checkin-form': '', onsubmit: function (e) {
-      e.preventDefault();
-      busy(sb, async function () {
-        try { await api.saveCheckinSettings(Number(per.value), Number(gr.value)); say(sm, 'Saved.', true); }
-        catch (err) { say(sm, errText(err)); }
-      });
-    } }, [el('h2', { style: 'margin:0', text: 'How often should we ask?' }),
-      field('Ask me', per), field('If I don’t answer, wait this long before asking my contacts', gr),
-      el('div', { class: 'row', style: 'margin-top:14px' }, [sb]), sm]));
-
-    nodes.push(el('div', { class: 'box' }, [
-      el('h2', { text: 'What happens if you go quiet' }),
-      el('ol', { class: 'flowlist' }, [
-        el('li', { text: 'We email you: “Are you still there?” One click on “I’m still here” is enough.' }),
-        el('li', { text: 'No answer? We remind you again halfway through the waiting time.' }),
-        el('li', { text: 'Still nothing at the end of it? We email your trusted contacts: “We haven’t heard from you know who. Are they OK?” They see nothing of your plan.' }),
-        el('li', { text: 'If you are fine, one of them presses “They are OK” and we start again. If you have died, they report it.' }),
-        el('li', { text: 'You are emailed first and can cancel. Then two separate reviewers check the death record and the contact. Only then does your plan open.' })
+    nodes.push(el('section', { class: 'ck-hero' + (due ? ' due' : ''), 'data-checkin-status': '' }, [
+      el('div', { class: 'ck-main' }, [
+        el('div', { class: 'row between' }, [
+          el('span', { class: 'num', text: 'Next question' }),
+          el('span', { class: 'status ' + (due ? 'warn' : 'ok'), text: due ? 'Waiting for you' : 'On track' })
+        ]),
+        el('p', { class: 'ck-big' }, due ? ['Your answer ', el('em', { text: 'is due.' })] : [left === 1 ? 'Tomorrow,' : 'In ' + left + ' days,', ' ', el('em', { text: date(next) + '.' })]),
+        el('p', { class: 'ck-ends', text: 'Last check in: ' + (new Date(last).toDateString() === new Date().toDateString() ? 'today, ' : '') + date(last) + '.' + (due ? ' We asked on ' + date(next) + '.' : ' We email you one question on that day.') }),
+        p.ok_confirmed_by ? el('p', { class: 'small ck-okby', text: p.ok_confirmed_by + ' told us you are OK.' }) : null
+      ]),
+      el('div', { class: 'ck-act' }, [
+        here,
+        el('p', { class: 'small', text: 'Pressing this, or simply signing in, counts as a check in and starts the clock again.' }),
+        m
       ])
     ]));
+
+    // 2. How often we ask, and who we ask if you go quiet.
+    var sm = msgEl();
+    var sb = el('button', { type: 'submit', class: 'bp bs', text: 'Save' });
+    var form;
+    function redrawSteps() { var per = picked(form, 'period') || p.checkin_days, gr = picked(form, 'grace') || p.grace_days; timeline.replaceWith(timeline = quietTimeline(per, gr)); sm.textContent = ''; }
+    form = el('form', { class: 'box ck-card', 'data-checkin-form': '', onsubmit: function (e) {
+      e.preventDefault();
+      busy(sb, async function () {
+        try { await api.saveCheckinSettings(picked(form, 'period'), picked(form, 'grace')); say(sm, 'Saved. The next question follows the new rhythm.', true); }
+        catch (err) { say(sm, errText(err)); }
+      });
+    } }, [
+      el('h2', { text: 'How often we ask' }),
+      el('p', { class: 'small', text: 'A short rhythm notices sooner. A long one means fewer emails.' }),
+      chips('period', 'Ask me every', PERIODS, p.checkin_days, redrawSteps),
+      chips('grace', 'If I don’t answer, wait this long before asking my contacts', GRACE, p.grace_days, redrawSteps),
+      el('div', { class: 'row', style: 'margin-top:18px' }, [sb]), sm
+    ]);
+
+    var who = el('div', { class: 'box ck-card', 'data-checkin-contacts': '' }, [
+      el('h2', { text: 'Who we ask' }),
+      el('p', { class: 'small', text: accepted.length ? 'If you go quiet, we email these people and ask whether you are OK. They see nothing of your plan.' : 'Nobody has accepted your invitation yet, so there is nobody to ask if you go quiet.' })
+    ]);
+    if (accepted.length) who.appendChild(el('ul', { class: 'ck-people' }, accepted.map(function (c) {
+      return el('li', {}, [el('span', { class: 'ck-ini', 'aria-hidden': 'true', text: (c.name || '?').trim().charAt(0).toUpperCase() }),
+        el('span', {}, [el('b', { text: c.name }), c.relationship ? el('span', { class: 'small', text: ' · ' + c.relationship }) : null])]);
+    })));
+    if (waiting.length) who.appendChild(el('p', { class: 'small', style: 'margin:12px 0 0', text: 'Not accepted yet: ' + waiting.map(function (c) { return c.name; }).join(', ') + '. We ask only people who accepted.' }));
+    who.appendChild(el('div', { class: 'row', style: 'margin-top:16px' }, [el('a', { class: 'bl', href: '#/contacts', text: accepted.length ? 'Manage contacts' : 'Add a trusted contact' })]));
+    nodes.push(el('div', { class: 'ck-grid' }, [form, who]));
+
+    // 3. What happens if you go quiet, with the days for your own settings.
+    var timeline = quietTimeline(p.checkin_days, p.grace_days);
+    nodes.push(timeline);
     render(nodes, 'Check ins');
+  }
+
+  function quietTimeline(per, gr) {
+    var steps = [
+      ['Day ' + per, 'We email you: “Are you still there?” One click on “I’m still here” is enough.'],
+      ['Day ' + (per + Math.ceil(gr / 2)), 'No answer? We remind you again halfway through the waiting time.'],
+      ['Day ' + (per + gr), 'Still nothing at the end of it? We email your trusted contacts: “We haven’t heard from you know who. Are they OK?” They see nothing of your plan.'],
+      ['Then', 'If you are fine, one of them presses “They are OK” and we start again. If you have died, they report it.'],
+      ['Before anything opens', 'You are emailed first and can cancel. Then two separate reviewers check the death record and the contact. Only then does your plan open.']
+    ];
+    return el('section', { class: 'box ck-flow', 'data-checkin-flow': '' }, [
+      el('h2', { text: 'What happens if you go quiet' }),
+      el('p', { class: 'small', text: 'Days are counted from your last check in.' }),
+      el('ol', { class: 'tl' }, steps.map(function (s) { return el('li', {}, [el('span', { class: 'num', text: s[0] }), el('p', { text: s[1] })]); }))
+    ]);
   }
 
   function nameBox() {
@@ -724,8 +782,8 @@
     var bought = [];
     try { bought = await api.purchases(co.environment); } catch (e) { bought = []; }
     if (bought.length) {
-      return el('div', { class: 'box', 'data-member': '' }, [
-        el('h2', { style: 'margin:0', text: 'Founding member' }),
+      return el('div', { class: 'member', 'data-member': 'bought' }, [
+        el('p', { class: 'member-h', text: 'Founding member' }),
         el('p', { class: 'small', style: 'margin:6px 0 0', text: 'You bought Afterstate on ' + date(bought[bought.length - 1].occurred_at) + '. Thank you for being one of the first.' + (co.environment === 'sandbox' ? ' (Sandbox test purchase.)' : '') })
       ]);
     }
@@ -735,32 +793,83 @@
       bm.textContent = '';
       busy(buy, function () { return co.open(state.user).catch(function (e) { say(bm, errText(e)); }); });
     } });
-    return el('div', { class: 'box', 'data-member': '' }, [
-      el('h2', { style: 'margin:0', text: 'Founding price' }),
+    return el('div', { class: 'member', 'data-member': 'offer' }, [
+      el('p', { class: 'member-h', text: 'Founding price' }),
       el('p', { class: 'small', style: 'margin:6px 0 12px', text: 'One payment of 49 USD, with no subscription. The price goes up to 99 USD after launch.' + (co.environment === 'sandbox' ? ' Test mode: Paddle sandbox, use a test card.' : '') }),
       buy, bm
     ]);
   }
 
+  // One settings row: what it is and why on the left, the control on the right. Stacks on phones.
+  function setRow(title, desc, control, opts) {
+    opts = opts || {};
+    return el('section', { class: 'set' + (opts.cls ? ' ' + opts.cls : ''), 'data-set': opts.key || null }, [
+      el('div', { class: 'set-l' }, [el('h2', {}, [title, opts.badge || null]), desc ? el('p', { class: 'small', text: desc }) : null]),
+      el('div', { class: 'set-r' }, control)
+    ]);
+  }
+
   async function accountView() {
     var m = msgEl();
-    var member = await membershipBox();
+    var results = await Promise.all([membershipBox(), api.plan().catch(function () { return []; }), api.contacts().catch(function () { return []; }), api.profile()]);
+    var member = results[0], items = results[1], contacts = results[2];
+    state.profile = results[3] || state.profile;
+    var p = state.profile || {};
+    var name = (p.full_name || '').trim();
+    var first = name.split(/\s+/)[0];
+    var accepted = contacts.filter(function (c) { return c.status === 'accepted'; }).length;
+    var next = p.last_checkin_at ? Date.parse(p.last_checkin_at) + (p.checkin_days || 60) * DAY : null;
+    var isMember = member && member.getAttribute('data-member') === 'bought';
+
+    // Who you are, at a glance, with the three things worth checking.
+    var card = el('section', { class: 'acct', 'data-account': '' }, [
+      el('div', { class: 'acct-id' }, [
+        el('span', { class: 'acct-av', 'aria-hidden': 'true', text: (name || state.user.email).charAt(0).toUpperCase() }),
+        el('div', { class: 'acct-who' }, [
+          el('p', { class: 'acct-name', text: name || 'Name not added yet' }),
+          el('p', { class: 'small', text: state.user.email })
+        ]),
+        isMember ? el('span', { class: 'status ok', text: 'Founding member' }) : null
+      ]),
+      el('div', { class: 'acct-facts' }, [
+        el('a', { class: 'fact', href: '#/plan' }, [el('span', { class: 'num', text: 'Plan' }), el('b', { text: String(items.length) }), el('span', { class: 'small', text: items.length === 1 ? 'account with your wishes' : 'accounts with your wishes' })]),
+        el('a', { class: 'fact', href: '#/contacts' }, [el('span', { class: 'num', text: 'Trusted contacts' }), el('b', { text: accepted + (contacts.length > accepted ? ' of ' + contacts.length : '') }), el('span', { class: 'small', text: contacts.length > accepted ? 'accepted so far' : accepted === 1 ? 'person can act for you' : 'people can act for you' })]),
+        el('a', { class: 'fact', href: '#/checkin' }, [el('span', { class: 'num', text: 'Next check in' }), el('b', { text: next ? date(next) : 'Not set' }), el('span', { class: 'small', text: 'every ' + (p.checkin_days || 60) + ' days' })])
+      ])
+    ]);
+
+    // Full name
+    var input = el('input', { type: 'text', maxlength: '120', autocomplete: 'name', placeholder: 'Your full legal name', value: name, 'aria-label': 'Full name' });
+    var nm = msgEl();
+    var nb = el('button', { type: 'submit', class: 'bp bs', text: 'Save' });
+    var nameForm = el('form', { class: 'set-form', 'data-name-form': '', onsubmit: function (e) {
+      e.preventDefault();
+      if (input.value.trim().length < 3) return say(nm, 'Please enter your full name.');
+      busy(nb, async function () {
+        try { await api.saveName(input.value.trim()); state.profile.full_name = input.value.trim(); say(nm, 'Saved. Your name goes into the letters your family sends.', true); }
+        catch (err) { say(nm, errText(err)); }
+      });
+    } }, [el('div', { class: 'set-inline' }, [input, nb]), nm]);
+
     var del = el('button', { type: 'button', class: 'bl danger', text: 'Delete my account', onclick: function () {
       if (prompt('This deletes your plan, contacts and message for good. Type DELETE to confirm.') !== 'DELETE') return;
       busy(del, async function () { try { await api.deleteAccount(); state.user = null; location.href = '/'; } catch (err) { say(m, errText(err)); } });
     } });
-    var nodes = header('Account', h1('Your account', ''), 'Signed in as ' + state.user.email + '.');
-    if (member) nodes.push(member);
-    nodes.push(nameBox());
-    nodes.push(el('div', { class: 'box' }, [
-      el('h2', { style: 'margin:0', text: 'Password' }),
-      el('p', { class: 'small', style: 'margin:6px 0 12px', text: 'Set a password to sign in without waiting for an email. If you joined with an email link, you do not have one yet.' }),
-      el('a', { class: 'bl', href: '#/password', text: 'Set or change password' })
+
+    var nodes = header('Account', first ? h1('Hello,', first + '.') : h1('Your', 'account.'), 'Your details, membership and sign in, in one place.');
+    nodes.push(card);
+    var rows = el('div', { class: 'sets' }, [
+      setRow('Full name', 'Platforms match requests to your legal name, so the letters use it. Your contacts see it in their invitation.', [nameForm],
+        { key: 'name', cls: name ? '' : 'need', badge: name ? null : el('span', { class: 'status warn', text: 'Needed' }) }),
+      member ? setRow('Membership', null, [member], { key: 'membership' }) : null,
+      setRow('Password', 'Sign in without waiting for an email. If you joined with an email link, you do not have one yet.', [el('a', { class: 'bl', href: '#/password', text: 'Set or change password' })], { key: 'password' }),
+      setRow('This device', 'You stay signed in here until you log out. Log out on a shared or borrowed computer.', [el('button', { type: 'button', class: 'bl', 'data-logout': '', text: 'Log out', onclick: function () { logOut(); } })], { key: 'device' })
+    ]);
+    nodes.push(rows);
+    nodes.push(el('section', { class: 'danger-zone' }, [
+      el('div', { class: 'set-l' }, [el('h2', { text: 'Delete account' }), el('p', { class: 'small', text: 'This deletes your plan, contacts and message for good. It cannot be undone.' })]),
+      el('div', { class: 'set-r' }, [del, m])
     ]));
-    nodes.push(el('div', { class: 'row' }, [
-      el('button', { type: 'button', class: 'bl', text: 'Sign out', onclick: async function () { await api.signOut(); state.user = null; route(); } }), del
-    ]));
-    nodes.push(m);
     render(nodes, 'Account');
   }
 
@@ -834,6 +943,7 @@
     }
     var parts = h.split('/');
     var name = parts[0] || 'plan';
+    if (name === 'logout') return logOut();
     drawNav(name);
     if (!state.user) return name === 'invite'
       ? signInView('/' + h, 'Use the email address the invitation was sent to. New to Afterstate? Create an account first.', 'signup')

@@ -325,9 +325,15 @@ store = dump(dom); dom.window.close();
 dom = open('http://localhost/app/#/checkin', as(store, 'owner@example.com'));
 const ckf = await waitFor(() => $(dom, 'form[data-checkin-form]'), 'check-in page');
 ok(/Next question/.test($(dom, '[data-checkin-status]').textContent), 'check-in page shows when we ask next');
-const [perSel, graceSel] = ckf.querySelectorAll('select');
-ok(perSel.value === '60' && graceSel.value === '14', 'default is every 60 days with 14 days to answer');
-perSel.value = '30'; graceSel.value = '7'; submit(dom, ckf);
+const picked = (n) => ckf.querySelector('input[name=' + n + ']:checked').value;
+ok(picked('period') === '60' && picked('grace') === '14', 'default is every 60 days with 14 days to answer');
+ok(/Day 60[\s\S]*Day 67[\s\S]*Day 74/.test($(dom, '[data-checkin-flow]').textContent), 'the quiet timeline shows the days for these settings');
+ok(/Ayse/.test($(dom, '[data-checkin-contacts]').textContent), 'the check-in page names who we would ask');
+ckf.querySelector('input[name=period][value="30"]').checked = true;
+ckf.querySelector('input[name=grace][value="7"]').checked = true;
+ckf.querySelector('input[name=grace][value="7"]').dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+ok(/Day 30[\s\S]*Day 34[\s\S]*Day 37/.test($(dom, '[data-checkin-flow]').textContent), 'changing the choice updates the timeline before saving');
+submit(dom, ckf);
 await waitFor(() => /Saved/.test(ckf.querySelector('.msg').textContent), 'check-in saved');
 ok(db(dump(dom)).profiles[db(dump(dom)).users.find((u) => u.email === 'owner@example.com').id].checkin_days === 30, 'owner changes the period to 30 days');
 click(dom, $(dom, '#demo button[data-skip="30"]'));
@@ -375,6 +381,31 @@ await waitFor(() => /Ayse told us you are OK/.test(text(dom)), 'owner sees ok');
 ok(true, 'the owner sees who said they were OK');
 store = dump(dom); dom.window.close();
 
+// ------------------------------------------------------------------ public header knows who is signed in
+dom = open('http://localhost/?demo=1', as(store, 'owner@example.com'));
+await waitFor(() => $(dom, '.nav [data-signout]'), 'signed in header');
+ok($(dom, '.nav .ni > a.bp').textContent === 'My plan' && $(dom, '.nav .ni > a.bp').getAttribute('href') === '/app/?demo=1#/plan' && !$(dom, '.nav [data-signin]')
+  && $(dom, '.nav [data-signout]').getAttribute('href') === '/app/?demo=1#/logout', 'signed in, the home page header offers My plan and Log out instead of Sign in');
+ok(!dom.window.document.documentElement.classList.contains('signed-in'), 'the header is shown again once it is updated');
+dom.window.close();
+dom = open('http://localhost/?demo=1', as(store, null));
+await waitFor(() => dom.window.AfterstateApi, 'home signed out');
+await sleep(50);
+ok($(dom, '.nav [data-signin]') && !$(dom, '.nav [data-signout]') && $(dom, '.nav .ni > a.bp').textContent === 'Start your plan', 'signed out visitors still see Sign in and Start your plan');
+dom.window.close();
+dom = open('http://localhost/thanks', { local: { 'sb-abc-auth-token': JSON.stringify({ access_token: 'x', refresh_token: 'y' }) } }, false);
+await waitFor(() => $(dom, '.nav [data-signout]'), 'signed in header without a start button');
+ok($(dom, '.nav [data-myplan]').getAttribute('href') === '/app/#/plan' && $(dom, '.nav [data-signout]').getAttribute('href') === '/app/#/logout', 'pages without a start button show My plan and Log out in the menu');
+dom.window.close();
+dom = open('http://localhost/app/#/logout', as(store, 'owner@example.com'));
+await waitFor(() => /logged out/.test(text(dom)) && $(dom, 'main form[data-auth=signin]'), 'log out from a public page');
+ok(!db(dump(dom)).session, 'the Log out link from a public page signs the person out');
+dom.window.close();
+{
+  const css = fs.readFileSync(path.join(ROOT, 'assets/css/site.css'), 'utf8');
+  ok(/\.foot \.wrap\{align-items:center\}/.test(css) && /\.foot \.wrap>span\{padding:12px 0/.test(css), 'footer text and footer links sit on one line');
+}
+
 // ------------------------------------------------------------------ switch on, report, owner cancels
 let d0 = db(store); d0.settings.verification_enabled = true; store.local.afterstate_demo_db = JSON.stringify(d0);
 dom = open('http://localhost/app/#/trusted', as(store, 'sister@example.com'));
@@ -400,8 +431,8 @@ const rf2 = button(dom, 'Report their death').closest('form');
 type(dom, rf2.querySelector('textarea'), 'Died on 1 Jan 2027, recorded in e-Devlet.');
 rf2.querySelector('input[type=checkbox]').checked = true; submit(dom, rf2);
 await waitFor(() => /You reported this/.test(text(dom)), 'reported again');
-await goTo(dom, 'account', () => /Your account/.test(text(dom)));
-const af = $(dom, 'main form'); type(dom, af.querySelector('input'), 'Ayse Test'); submit(dom, af);
+await goTo(dom, 'account', () => $(dom, 'main form[data-name-form]'));
+const af = $(dom, 'main form[data-name-form]'); type(dom, af.querySelector('input'), 'Ayse Test'); submit(dom, af);
 await waitFor(() => /Saved/.test(af.querySelector('.msg').textContent), 'sister name');
 store = dump(dom); dom.window.close();
 
@@ -483,9 +514,12 @@ dom.window.close();
   pd = open(linkIn(lastMailTo(pstore, 'pw@example.com', 'Confirm')), pstore);
   await waitFor(() => $(pd, '#app-nav a'), 'signed in after confirm');
   ok(true, 'confirmation link signs the new member in');
-  await goTo(pd, 'account', () => button(pd, 'Sign out'));
-  click(pd, button(pd, 'Sign out'));
-  await waitFor(() => $(pd, 'main form[data-auth=signin]'), 'signed out');
+  ok([...pd.window.document.querySelectorAll('#app-nav a')].pop().textContent === 'Log out', 'the app header ends with Log out');
+  await goTo(pd, 'account', () => button(pd, 'Log out', pd.window.document.querySelector('main')));
+  ok($(pd, '[data-account]') && /pw@example\.com/.test($(pd, '[data-account]').textContent), 'the account page opens with who is signed in');
+  click(pd, button(pd, 'Log out', pd.window.document.querySelector('main')));
+  await waitFor(() => $(pd, 'main form[data-auth=signin]') && /logged out/.test(text(pd)), 'signed out');
+  ok(!$(pd, '#app-nav a') && pd.window.location.hash === '', 'logging out clears the app menu and the address');
   f = $(pd, 'main form[data-auth=signin]');
   type(pd, f.elements.email, 'pw@example.com'); type(pd, f.elements.password, 'wrong password'); submit(pd, f);
   await waitFor(() => /not right/.test(f.querySelector('.msg').textContent), 'wrong password');
