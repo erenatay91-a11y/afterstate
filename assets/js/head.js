@@ -2,7 +2,7 @@
 // the site's security policy (vercel.json) allows no inline scripts, which is why inline versions never ran.
 (function () {
   var d = document.documentElement;
-  window.AFTERSTATE_BUILD = '7.5';
+  window.AFTERSTATE_BUILD = '7.6';
   try {
     // Font comparison: ?font=old shows the earlier typewriter font, ?font=new goes back.
     var q = location.search, k = 'afterstate_font';
@@ -34,6 +34,37 @@
       row.insertBefore(b, links);
     };
     document.addEventListener('DOMContentLoaded', setupMenu);
+  } catch (e) {}
+  try {
+    // Signed in visitors: the public header offers My plan and Log out instead of Sign in.
+    // Supabase keeps the session in this browser (sb-...-auth-token); demo mode keeps it in afterstate_demo_db.
+    var demo = /[?&]demo=1\b/.test(location.search) || sessionStorage.getItem('afterstate_demo') === '1';
+    var signedIn = function () {
+      try {
+        if (demo) { var db = JSON.parse(localStorage.getItem('afterstate_demo_db') || 'null'); return !!(db && db.session); }
+        for (var i = 0; i < localStorage.length; i++) {
+          var key = localStorage.key(i);
+          if (/^sb-.+-auth-token$/.test(key)) { var s = JSON.parse(localStorage.getItem(key) || 'null'); if (s && (s.refresh_token || s.access_token)) return true; }
+        }
+      } catch (e) {}
+      return false;
+    };
+    if (signedIn()) d.classList.add('signed-in');
+    var setupAccount = function () {
+      if (document.getElementById('app-nav') || !signedIn()) { d.classList.remove('signed-in'); return; }
+      var base = '/app/' + (demo ? '?demo=1' : '');
+      var signin = document.querySelector('.nav [data-signin]'), cta = document.querySelector('.nav .ni > [data-start]');
+      var out = document.createElement('a');
+      out.href = base + '#/logout'; out.textContent = 'Log out'; out.className = 'nl-out'; out.setAttribute('data-signout', '');
+      if (cta) { cta.textContent = 'My plan'; cta.href = base + '#/plan'; cta.removeAttribute('data-start'); }
+      if (signin) {
+        signin.removeAttribute('data-signin');
+        if (cta) signin.parentNode.replaceChild(out, signin);
+        else { signin.textContent = 'My plan'; signin.href = base + '#/plan'; signin.setAttribute('data-myplan', ''); signin.parentNode.insertBefore(out, signin.nextSibling); }
+      }
+      d.classList.remove('signed-in');
+    };
+    document.addEventListener('DOMContentLoaded', setupAccount);
   } catch (e) {}
   try {
     // Homepage motion. Visitors who asked for less motion get fades only ("calm").
