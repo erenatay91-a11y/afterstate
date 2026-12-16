@@ -25,6 +25,7 @@ class LocalLoader extends ResourceLoader {
   fetch(url) {
     const u = new URL(url);
     if (!HOSTS.has(u.hostname)) return null; // fonts and anything external are skipped
+    if (u.pathname.startsWith('/_vercel/')) return null; // Vercel Web Analytics is served only on Vercel
     const p = Promise.resolve(fs.readFileSync(fileFor(url)));
     p.abort = () => {};
     return p;
