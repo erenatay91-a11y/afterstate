@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pricing | Afterstate</title>
 <meta name="description" content="Afterstate costs one payment, with no subscription. See what is included.">
-<script src="/assets/js/head.js?v=7.11"></script>
+<script src="/assets/js/head.js?v=7.13"></script>
 <script defer src="/_vercel/insights/script.js"></script>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
@@ -13,23 +13,59 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=7.6">
+<link rel="stylesheet" href="/assets/css/site.css?v=7.13">
 </head>
 <body>
 <header class="nav"><div class="wrap ni"><a href="/" class="logo"><img class="logo-mark" src="/assets/brand/afterstate-mark-tight.svg" alt="" width="88" height="61">Afterstate</a><nav class="nl" aria-label="Main"><a href="/#how">How it works</a><a href="/platforms">Platforms</a><a href="/pricing" aria-current="page">Pricing</a><a href="/app/" data-signin>Sign in</a></nav></div></header>
-<main class="wrap legal">
+<main class="wrap legal pricing">
 <p class="lbl">Pricing</p>
 <h1>One payment. <em>No subscription.</em></h1>
-<p>Afterstate is a web app for planning what happens to your online accounts when you die. You write down what you want for each account, name the people you trust, and we check in on you. When your death is verified, your trusted contacts get clear, step by step instructions for every platform.</p>
+<p>Write down what should happen to each of your online accounts, name the people you trust, and we check in on you. When your death is verified, they get clear steps for every platform.</p>
 
-<div class="price-box">
-<p class="lbl">Afterstate plan</p>
-<p class="price"><span data-price>$49</span> <span class="small">USD · one time payment</span></p>
-<p class="small">Founding price 49 USD, 99 USD after launch.</p>
-<p class="small">Taxes are added at checkout where required. Our online reseller Paddle.com handles the payment and is the Merchant of Record for all orders.</p>
-<h2>What is included</h2>
+<div class="pcards">
+<section class="pcard pcard-main" aria-labelledby="plan-full">
+<p class="lbl" id="plan-full">Afterstate plan · founding price</p>
+<p class="price"><span data-price>$49</span> <span class="small">USD · one time</span></p>
+<p class="small pc-sub">Founding price 49 USD, 99 USD after launch. No renewals, nothing charged again.</p>
+<ul class="pc-list">
+<li>Every account you want, from <span data-platform-count>157</span> platforms or added by name</li>
+<li>Check ins by email every 30, 60 or 90 days</li>
+<li>Trusted contacts who carry out your plan</li>
+<li>Your wishes, a ready letter, the documents to gather and each platform’s form, delivered after verification</li>
+<li>A final message to the people you trust</li>
+<li>Full refund within 15 days</li>
+</ul>
+<div class="buy" data-buy hidden>
+<p class="small" data-buy-test hidden>Test mode: this checkout runs in Paddle's sandbox. Use a test card. No real money moves.</p>
+<p data-buy-done hidden>You are a founding member. Thank you for being one of the first.</p>
+<p data-buy-row><button type="button" class="bp" data-buy-btn>Buy now · 49 USD</button></p>
+<div data-buy-signin hidden>
+<p><a href="/app/?next=/account#/signup" class="bp">Create an account to buy</a></p>
+<p class="small">Your purchase is tied to your plan, so you need a free account first. Already have one? <a href="/app/?next=/account">Sign in</a> and buy from your Account page.</p>
+</div>
+<p class="msg" role="status" aria-live="polite" data-buy-msg></p>
+</div>
+<p class="small pc-fine">Taxes are added at checkout where required. Our online reseller Paddle.com handles the payment and is the Merchant of Record for all orders.</p>
+</section>
+
+<section class="pcard" aria-labelledby="plan-free">
+<p class="lbl" id="plan-free">Free plan · to try it first</p>
+<p class="price">$0</p>
+<p class="small pc-sub">For 30 days, while you decide.</p>
+<ul class="pc-list pc-limits">
+<li>Up to 3 accounts in your plan</li>
+<li>No check ins</li>
+<li>No trusted contacts, and nothing is delivered to anyone</li>
+<li>If you do not buy within 30 days of starting, we delete the free plan and your account. We email you twice before that.</li>
+</ul>
+<p><a href="/app/#/signup" class="bo" data-free-start>Start a free plan</a></p>
+<p class="small pc-fine">If someone named you as their trusted contact, your account stays and only the free plan is deleted.</p>
+</section>
+</div>
+
+<h2>Everything in the full plan</h2>
 <ul>
-<li>A plan for every account you choose, from a catalogue of 150+ platforms in 15 categories (social media, email, streaming, banks, crypto and more), plus your own custom accounts.</li>
+<li>A plan for every account you choose, from a catalogue of <span data-platform-count>157</span> platforms in <span data-category-count>15</span> categories (social media, email, streaming, banks, crypto and more), plus your own custom accounts. Rules for <span data-checked-count>40</span> of them are checked on their own help pages; see the <a href="/platforms">platform list</a>.</li>
 <li>For each account, the outcomes that platform actually allows: delete, memorialise, cancel or pass on.</li>
 <li>Trusted contacts: invite the people who will carry out your plan.</li>
 <li>Regular check ins by email (every 30, 60 or 90 days). If you go quiet, we ask your trusted contacts whether you are OK.</li>
@@ -39,18 +75,6 @@
 <li>Edit your plan as often as you like, and delete your account and all of its data at any time.</li>
 </ul>
 <p class="small">One payment covers your plan for as long as your account exists. There are no renewals and nothing is charged again.</p>
-<div class="buy" data-buy hidden>
-<p class="small" data-buy-test hidden>Test mode: this checkout runs in Paddle's sandbox. Use a test card. No real money moves.</p>
-<p data-buy-done hidden>You are a founding member. Thank you for being one of the first.</p>
-<p data-buy-row><button type="button" class="bp" data-buy-btn>Buy now · 49 USD</button></p>
-<p class="small" data-buy-signin hidden>You need a free account first, so the purchase is tied to your plan. <a href="/app/?next=/account">Sign in</a> or <a href="/app/?next=/account#/signup">create an account</a>, then buy from your Account page.</p>
-<p class="msg" role="status" aria-live="polite" data-buy-msg></p>
-</div>
-</div>
-
-<h2>Try it free first</h2>
-<p>You can start with a free plan before you buy. A free plan holds up to 3 accounts and does not include check ins, trusted contacts or delivery to them. If you do not buy Afterstate within 30 days of starting a free plan, we delete the free plan and, unless you are someone's trusted contact, your account. We email you twice before that happens.</p>
-<p><a href="/app/#/signup" class="bo" data-free-start>Start a free plan</a></p>
 
 <h2>Refunds</h2>
 <p>If Afterstate is not right for you, you can ask for a full refund within 15 days of your purchase. See our <a href="/refund">refund policy</a>.</p>
@@ -60,8 +84,10 @@
 </main>
 <footer class="foot"><div class="wrap"><span>Afterstate · Digital estate planning</span><nav aria-label="Legal"><a href="/pricing">Pricing</a><a href="/refund">Refunds</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/kvkk">KVKK</a><a href="mailto:hello@afterstate.xyz">Contact</a></nav></div></footer>
 <script src="/assets/js/config.js"></script>
+<script src="/assets/js/platforms.js"></script>
 <script src="/assets/vendor/supabase-js-2.120.0.js"></script>
 <script src="/assets/js/api.js"></script>
+<script src="/assets/js/landing.js?v=7.13"></script>
 <script src="/assets/js/checkout.js?v=7.7"></script>
 <script src="/assets/js/pricing.js?v=7.10"></script>
 </body>
