@@ -158,10 +158,11 @@
       released: async function (ownerId) {
         var ok = await run(sb.rpc('is_released', { p_owner: ownerId }));
         if (!ok) return null;
-        var prof = await run(sb.from('profiles').select('full_name').eq('id', ownerId).single());
+        // Only the name: since the 20261217090000 migration a contact cannot read the rest of the owner's profile.
+        var ownerName = await run(sb.rpc('released_owner_name', { p_owner: ownerId }));
         var items = await run(sb.from('plan_items').select('*').eq('owner_id', ownerId).order('created_at'));
         var msg = await run(sb.from('final_messages').select('body').eq('owner_id', ownerId));
-        return { ownerName: prof.full_name, items: items, message: msg[0] ? msg[0].body : '' };
+        return { ownerName: ownerName, items: items, message: msg[0] ? msg[0].body : '' };
       },
       isAdmin: function () { return run(sb.rpc('is_admin')); },
       // Paid or free, the free account limit and when an unpaid free plan would be deleted. Decided in the database.
