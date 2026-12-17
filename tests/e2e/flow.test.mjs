@@ -485,6 +485,15 @@ await waitFor(() => $$(dom, '[data-handover]').length === 4, 'handover');
 const letter = $(dom, '[data-handover=instagram] textarea').value;
 ok(/Eren Test/.test(letter) && /I am Ayse Test, their sister/.test(letter), 'handover letter is signed by the contact');
 ok(/Thank you for everything/.test(text(dom)), 'handover shows the final message');
+{
+  const N = dom.window.AFTERSTATE_NAME;
+  ok(N('eren atay') === 'Eren Atay' && N('EREN ATAY') === 'Eren Atay' && N('Anna van der Berg') === 'Anna van der Berg' && N('İREM ŞAHİN') === 'İrem Şahin' && N('') === '',
+    'names typed all lower or all upper case show with capitals; names typed with their own capitals stay as typed');
+  const l = dom.window.AFTERSTATE_LETTER({ platformId: 'instagram', outcome: 'memorialize', ownerName: 'eren atay', contactName: 'ayse test' });
+  ok(/account of Eren Atay, who/.test(l) && /I am Ayse Test\./.test(l), 'letters write both names with capitals');
+  const appCss = fs.readFileSync(path.join(ROOT, 'assets/css/app.css'), 'utf8');
+  ok(/@media \(min-width:861px\)\{\n\.pbrowse \.plist>\.box:not\(\.on\)[^{]*>label\.row\.between\{flex-direction:column/.test(appCss), 'catalog cards side by side put I have this on its own line, so it never covers the name');
+}
 ok($(dom, '[data-handover=netflix] a[href="https://help.netflix.com/en/node/110165"]'), 'handover links Netflix form');
 const ownerId = dom.window.location.hash.split('/')[2];
 store = dump(dom); dom.window.close();

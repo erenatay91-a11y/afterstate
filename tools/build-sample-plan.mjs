@@ -61,7 +61,7 @@ const html = `<!DOCTYPE html>
 <meta property="og:url" content="https://afterstate.xyz/sample-plan">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Afterstate">
-<script src="/assets/js/head.js?v=7.14"></script>
+<script src="/assets/js/head.js?v=7.15"></script>
 <script defer src="/_vercel/insights/script.js"></script>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
@@ -69,7 +69,7 @@ const html = `<!DOCTYPE html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=7.14">
+<link rel="stylesheet" href="/assets/css/site.css?v=7.15">
 </head>
 <body>
 <header class="nav">
@@ -104,10 +104,10 @@ ${blocks}
 </div>
 </footer>
 <script src="/assets/js/config.js"></script>
-<script src="/assets/js/platforms.js"></script>
+<script src="/assets/js/platforms.js?v=7.15"></script>
 <script src="/assets/vendor/supabase-js-2.120.0.js"></script>
 <script src="/assets/js/api.js"></script>
-<script src="/assets/js/landing.js?v=7.14"></script>
+<script src="/assets/js/landing.js?v=7.15"></script>
 </body>
 </html>
 `;
