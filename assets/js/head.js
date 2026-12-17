@@ -2,7 +2,7 @@
 // the site's security policy (vercel.json) allows no inline scripts, which is why inline versions never ran.
 (function () {
   var d = document.documentElement;
-  window.AFTERSTATE_BUILD = '7.15';
+  window.AFTERSTATE_BUILD = '7.16';
   // Vercel Web Analytics queue, so calls made before /_vercel/insights/script.js loads are kept (it is cookieless).
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   try {

@@ -315,6 +315,7 @@ ok(!$(dom, '[data-handover=metamask] textarea') && /scammer/.test($(dom, '[data-
 const customLetter = [...dom.window.document.querySelectorAll('[data-handover]')].find((b) => /Old photo forum/.test(b.textContent)).querySelector('textarea').value;
 ok(/To the Old photo forum support team/.test(customLetter) && /close the account/.test(customLetter), 'a custom account gets its own letter');
 ok($(dom, '[data-handover=instagram] a[href="https://help.instagram.com/1401073473505873"]'), 'preview links Instagram removal form');
+ok($(dom, '[data-form-facts]') && /Filled in for your contact/.test($(dom, '[data-handover=instagram] [data-ff=you]').textContent), 'preview shows the form helper with placeholders for the contact');
 store = dump(dom); dom.window.close();
 
 // ------------------------------------------------------------------ contact accepts
@@ -495,6 +496,16 @@ ok(/Thank you for everything/.test(text(dom)), 'handover shows the final message
   ok(/@media \(min-width:861px\)\{\n\.pbrowse \.plist>\.box:not\(\.on\)[^{]*>label\.row\.between\{flex-direction:column/.test(appCss), 'catalog cards side by side put I have this on its own line, so it never covers the name');
 }
 ok($(dom, '[data-handover=netflix] a[href="https://help.netflix.com/en/node/110165"]'), 'handover links Netflix form');
+{
+  const row = (k) => $(dom, `[data-handover=instagram] [data-ff=${k}]`);
+  ok(row('owner') && /Eren Test/.test(row('owner').textContent) && /sister/i.test(row('relation').textContent) && /sister@example\.com/.test(row('email').textContent),
+    'form helper lists their name, your relationship and your email, each with a copy button');
+  ok(row('dod').querySelector('button').disabled, 'date of death copy waits until the contact types it');
+  const dod = $(dom, '[data-form-dod]');
+  dod.value = '3 March 2031'; dod.dispatchEvent(new dom.window.Event('input'));
+  ok(!row('dod').querySelector('button').disabled && /3 March 2031/.test($(dom, '[data-handover=netflix] [data-ff=dod]').textContent), 'the date typed once shows on every platform form');
+  ok(!$(dom, '[data-handover=metamask] .ff'), 'no form helper where there is nothing to send');
+}
 const ownerId = dom.window.location.hash.split('/')[2];
 store = dump(dom); dom.window.close();
 
