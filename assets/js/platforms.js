@@ -503,7 +503,7 @@
     return [
       'To the ' + p.name + ' support team,',
       '',
-      'I am writing about the ' + p.name + ' account of ' + (opts.ownerName || '[full name]') + ', who has passed away.' +
+      'I am writing about the ' + p.name + (/ account$/i.test(p.name) ? '' : ' account') + ' of ' + (opts.ownerName || '[full name]') + ', who has passed away.' +
         (opts.accountHint ? ' The account is registered to ' + opts.accountHint + '.' : ''),
       'In their own written plan, they asked that you ' + o.request + '. I am asking you to do this.',
       'I am ' + (opts.contactName || '[your name]') + (opts.relationship ? ', their ' + opts.relationship.toLowerCase() : '') + '.',
