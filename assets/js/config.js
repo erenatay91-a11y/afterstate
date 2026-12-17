@@ -20,7 +20,7 @@ window.AFTERSTATE_CONFIG = {
     live: {
       clientToken: 'live_bdce86fd690f37d2dbc70337342',
       priceId: 'pri_01m9zdxa2fzwzx3cgagfge4gbg',
-      // Family plan prices, by number of people (2 people 89 USD, 3 people 129 USD). Empty hides the
+      // Family plan prices, by number of people (2 people $89, 3 people $129). Empty hides the
       // family option. Gifts need nothing here: they use priceId above.
       familyPrices: { 2: 'pri_01ma1svgha0y4bvh2gabyqag2t', 3: 'pri_01ma1svs1ymy63h9q80ytf0qnr' }
     },
