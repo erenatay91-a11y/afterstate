@@ -135,7 +135,7 @@ async function freeCleanup(admin: ReturnType<typeof createClient>) {
           r.full_name ? `Hi ${esc(r.full_name)},` : 'Hi,',
           `Free plans on Afterstate are kept for ${r.free_days} days. Unless you buy Afterstate, we will delete ${what} on ${day(r.delete_on)}.`,
           r.scope === 'plan'
-            ? 'Your account itself stays, because someone named you as their trusted contact.'
+            ? 'Your account itself stays, because someone named you as their trusted contact or because it holds gift codes you bought.'
             : 'If you no longer want it, you do not need to do anything.',
           'One payment keeps your plan and adds what the free plan leaves out: any number of accounts, check ins, and trusted contacts who receive your wishes.',
         ],

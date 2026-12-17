@@ -364,3 +364,15 @@ body{overflow-x:clip}
 .faq summary::after{content:"+";font-family:var(--ui);font-size:20px;color:var(--a);flex-shrink:0}
 .faq details[open] summary::after{content:"−"}
 .faq details>p{margin:0 0 20px;max-width:700px}
+/* Give Afterstate page */
+.gift .gfield{display:block;font-family:var(--ui);font-size:13px;margin:0 0 12px}
+.gift .gfield input,.gift .gfield textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px 14px;border:1px solid var(--r);background:rgba(255,255,255,.45);font-family:var(--ui);font-size:14px;color:var(--ink);resize:vertical}
+.gift .gseats{border:0;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.gift .gseats legend{margin-bottom:8px}
+.gift .gseats label{display:flex;gap:10px;align-items:center;font-family:var(--ui);font-size:14px;padding:12px 14px;border:1px solid var(--r);cursor:pointer}
+.gift .gseats label:has(input:checked){border-color:var(--a)}
+.gift .gseats input{accent-color:var(--a)}
+.gift [data-gift-signin] .bp,.gift [data-gift-signin] .bo{width:auto;margin-right:8px}
+.gift [hidden]{display:none!important}
+.gift [data-gift-signin]{border:1px solid var(--r);padding:20px 22px;margin:18px 0}
+.gift [data-gift-signin] p{margin:0 0 12px}

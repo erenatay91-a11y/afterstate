@@ -29,7 +29,7 @@
         s.onload = function () { resolve(); };
         s.onerror = function () {
           loading = null;
-          reject(Object.assign(new Error('The checkout could not load. Check your connection, or allow this page in your ad blocker, then try again.'), { userMessage: true }));
+          reject(Object.assign(new Error('The checkout could not load. Check your connection, or allow this page in your ad blocker, then try again.'), { userMessage: 'The checkout could not load. Check your connection, or allow this page in your ad blocker, then try again.' }));
         };
         document.head.appendChild(s);
       });
@@ -40,7 +40,7 @@
   function init() {
     return load().then(function () {
       if (ready) return;
-      if (!cfg.clientToken || !cfg.priceId) throw Object.assign(new Error('Checkout is not set up yet.'), { userMessage: true });
+      if (!cfg.clientToken || !cfg.priceId) throw Object.assign(new Error('Checkout is not set up yet.'), { userMessage: 'Checkout is not set up yet.' });
       if (ENV === 'sandbox') window.Paddle.Environment.set('sandbox');
       window.Paddle.Initialize({ token: cfg.clientToken });
       ready = true;
@@ -54,17 +54,32 @@
     testMode: testMode,
     // Whether to show the Buy button: in a sandbox test tab, or once paddle.liveOpen is true in config.js.
     buyVisible: function () { return ENV === 'sandbox' || paddle.liveOpen === true; },
+    // Whether the family plan for this many people has a price in this environment (config.js familyPrices).
+    familyReady: function (seats) { return !!(cfg.familyPrices && cfg.familyPrices[seats]); },
     // user: the signed in Supabase user. Their email is filled in and locked, and their id rides along
     // as customData so the webhook can tie the payment to the account.
-    open: function (user) {
+    // what (optional): { kind: 'gift', giftTo, giftMessage } or { kind: 'family', seats: 2 or 3 }.
+    // Without it, this is the buyer's own plan. Gifts use the same price as the plan itself.
+    open: function (user, what) {
+      what = what || {};
       return init().then(function () {
+        var priceId = cfg.priceId;
+        if (what.kind === 'family') {
+          priceId = cfg.familyPrices && cfg.familyPrices[what.seats];
+          if (!priceId) throw Object.assign(new Error('The family plan is not on sale yet.'), { userMessage: 'The family plan is not on sale yet.' });
+        }
         var opts = {
-          items: [{ priceId: cfg.priceId, quantity: 1 }],
-          settings: { displayMode: 'overlay', theme: 'light', locale: 'en', successUrl: location.origin + '/thanks' }
+          items: [{ priceId: priceId, quantity: 1 }],
+          settings: { displayMode: 'overlay', theme: 'light', locale: 'en', successUrl: location.origin + (what.kind ? '/app/#/gifts' : '/thanks') }
         };
         if (user && user.email) {
           opts.customer = { email: user.email };
           opts.customData = { supabase_user_id: user.id };
+          if (what.kind === 'gift') {
+            opts.customData.afterstate_kind = 'gift';
+            if (what.giftTo) opts.customData.gift_to = String(what.giftTo).slice(0, 60);
+            if (what.giftMessage) opts.customData.gift_message = String(what.giftMessage).slice(0, 500);
+          }
           opts.settings.allowLogout = false;
         }
         window.Paddle.Checkout.open(opts);

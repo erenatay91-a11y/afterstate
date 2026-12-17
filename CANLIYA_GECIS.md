@@ -194,3 +194,32 @@ Birleştirdikten sonra (Vercel siteyi yayınlayınca, çünkü fonksiyon yazı t
 Notlar:
 * Kurucu fiyat sonrası yeni bir Paddle fiyatı açılınca o fiyattan alanlar normal üye sertifikası alır. Kurucu fiyatın listesi kodda (canlı ve sandbox fiyat). Değiştirmek gerekirse Supabase secret `FOUNDING_PRICE_IDS` (virgülle ayrılmış fiyat id'leri).
 * Sertifikadaki ad, Account sayfasındaki ad (full name). Boşsa ya da Latin dışı bir alfabeyle yazılmışsa sertifikada e-posta adresi yazar.
+
+## Hediye ve aile planı (PR: afterstate-v7.17-gifts)
+
+Bu PR, form yardımcısı PR'ının (afterstate-v7.16-form-helper) üstüne kurulu. Önce onu ve altındaki PR'ları birleştir, sonra bunu.
+
+Ne değişti: `/gift` sayfasından biri, başkası için 49 USD'ye hediye plan alabilir (aynı kurucu fiyat). Aile planı 2 kişi 89 USD, 3 kişi 129 USD. Alan kişiye her kişi için bir kod ve bağlantı mail ile gelir, hesabında "My codes" (`/app/#/gifts`) altında da durur. Kodu alan kişi bağlantıyı açar, ücretsiz hesap açar ya da giriş yapar, "Use this code" der, tam planı ve kendi hoş geldin mailiyle sertifikasını alır. Kimseye bizden mail gitmez, kodları alan kişi kendisi gönderir.
+
+Birleştirmeden önce Supabase:
+
+1. Supabase > SQL Editor > New query: `supabase/migrations/20261216190000_gifts_family.sql` dosyasının tamamını yapıştır, Run. "Success" görmelisin. İki kez çalışsa da zarar vermez.
+2. Supabase > Edge Functions > `paddle-webhook` > Code: bu daldaki `supabase/functions/paddle-webhook/index.ts` dosyasının tamamını yapıştır, Deploy. Details sekmesinde "Verify JWT with legacy secret" kapalı kalmalı (kod giriş yapan kişiyi kendisi kontrol eder).
+3. Supabase > Edge Functions > `notify` > Code: bu daldaki `supabase/functions/notify/index.ts` tamamını yapıştır, Deploy. (Sadece bir cümle değişti: hediye kodu alan kişinin hesabının neden silinmediği.)
+
+Aile planı fiyatları (17 Aralık'ta Paddle'da açıldı) bu PR'da hem `config.js` hem `paddle-webhook` içinde var. Bu yüzden 2. adım birleştirmeden önce yapılmalı: yoksa aile planı satın alan kişiye kod gitmez. Hediye ve aile planı birleştirince hemen satışa açılır.
+
+Sandbox'ta dene:
+
+1. `https://afterstate.xyz/gift?checkout=test` aç, kendi hesabınla giriş yap, "Who is it for" alanına bir isim, nota bir cümle yaz, "Buy a gift" ile kart `4242 4242 4242 4242` ile öde.
+2. Ödeme bitince My codes sayfasına dönersin. Kod bir dakika içinde orada ve "[Test] Your Afterstate gift ... is ready" konulu mailde görünmeli.
+3. Sandbox kodları normalde canlı sitede çalışmaz. Denemek için Supabase > SQL Editor: `update public.app_settings set count_sandbox_purchases = true where id = 1;` Run.
+4. Gizli pencerede kodun bağlantısını aç, başka bir e-posta ile hesap aç, "Use this code" de. "Your plan is ready" görmeli, o adrese "[Test] Welcome, founding member" maili notla birlikte gelmeli.
+5. Bitince mutlaka geri kapat: `update public.app_settings set count_sandbox_purchases = false where id = 1;` Run.
+
+Bilinmesi gerekenler:
+
+* Her kod bir kez, bir hesapta çalışır. Bir hesap en fazla bir kod kullanır. Zaten tam planı olan hesap kod kullanamaz, ekranda kodu başkasına saklaması söylenir.
+* İade otomatik izlenmiyor. Hediye ya da aile planı iade edilirse kodları elle kapat: SQL Editor'da `update public.plan_codes set revoked_at = now() where transaction_id = 'txn_...';` Kullanılmış bir kod kapatılırsa o kişi ücretsiz plana düşer.
+* Hediye ya da aile kodu alan kişinin hesabı, kendi planı ücretsiz olsa bile 30 gün sonra silinmez, sadece ücretsiz planı silinir (güvenilir kişiler gibi).
+* Aile planı fiyatları kodda iki yerde: `assets/js/config.js` (`familyPrices`) ve `paddle-webhook` içindeki varsayılan liste. Canlı: 2 kişi `pri_01ma1svgha0y4bvh2gabyqag2t`, 3 kişi `pri_01ma1svs1ymy63h9q80ytf0qnr`. Sandbox: 2 kişi `pri_01ma1sq7gdh6e7dfq8scf5nn41`, 3 kişi `pri_01ma1sqfsk7a58qds17fvekavg`. Fiyat değişirse ikisi birlikte değişmeli. Supabase secret `FAMILY_PRICES` (`pri_x=2,pri_y=3,...`) verilirse koddaki listenin yerine geçer.

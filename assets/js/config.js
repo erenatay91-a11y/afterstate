@@ -19,11 +19,15 @@ window.AFTERSTATE_CONFIG = {
     liveOpen: true,
     live: {
       clientToken: 'live_bdce86fd690f37d2dbc70337342',
-      priceId: 'pri_01m9zdxa2fzwzx3cgagfge4gbg'
+      priceId: 'pri_01m9zdxa2fzwzx3cgagfge4gbg',
+      // Family plan prices, by number of people (2 people 89 USD, 3 people 129 USD). Empty hides the
+      // family option. Gifts need nothing here: they use priceId above.
+      familyPrices: { 2: 'pri_01ma1svgha0y4bvh2gabyqag2t', 3: 'pri_01ma1svs1ymy63h9q80ytf0qnr' }
     },
     sandbox: {
       clientToken: 'test_e50073df9089d21b77ff3bb0da6',
-      priceId: 'pri_01m9z6q7dtx53aab07dtrx5qqt'
+      priceId: 'pri_01m9z6q7dtx53aab07dtrx5qqt',
+      familyPrices: { 2: 'pri_01ma1sq7gdh6e7dfq8scf5nn41', 3: 'pri_01ma1sqfsk7a58qds17fvekavg' }
     }
   },
   // Address people can write to. Shown in the footer and the legal pages once filled in.

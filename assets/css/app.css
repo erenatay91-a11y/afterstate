@@ -340,3 +340,5 @@
 .app .ff-row .bl[disabled]{opacity:.4;cursor:default}
 .app .ff-top input{max-width:280px}
 @media (max-width:520px){.app .ff-row{padding:10px 12px}.app .ff-v{font-size:15px}}
+.ff-v.code{font-family:'JetBrains Mono',ui-monospace,monospace;letter-spacing:1.5px}
+[data-code-input]{font-family:'JetBrains Mono',ui-monospace,monospace;letter-spacing:2px;text-transform:uppercase}

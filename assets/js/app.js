@@ -76,6 +76,7 @@
   function keepUntil() {
     var d = state.plan && state.plan.delete_on;
     if (!d) return '';
+    if (state.plan.keeps_account && state.plan.keeps_reason === 'buyer') return ' If you do not buy by ' + date(d) + ', we delete this free plan. Your account stays, because it holds the codes you bought.';
     return state.plan.keeps_account
       ? ' If you do not buy by ' + date(d) + ', we delete this free plan. Your account stays, because someone named you as their trusted contact.'
       : ' If you do not buy by ' + date(d) + ', we delete this free plan and your account. We email you twice before that.';
@@ -314,7 +315,9 @@
       return el('span', { class: 'dash-av' + (c.status === 'accepted' ? ' ok' : ''), title: c.name, text: initial(c.name) });
     }));
     var elapsed = next ? Math.max(0, Math.min(1, 1 - left / per)) : 0;
-    var member = bought && bought.length;
+    var since = bought && bought.length ? bought[bought.length - 1].occurred_at
+      : state.plan && state.plan.member && (state.plan.via === 'gift' || state.plan.via === 'family') ? state.plan.purchased_at : null;
+    var member = !!since;
     nodes.push(el('div', { class: 'dash-tiles' }, [
       el('a', { class: 'tile', href: '#/plan', 'data-tile': 'accounts' }, [
         el('span', { class: 'num', text: 'Accounts' }),
@@ -337,7 +340,7 @@
       el('a', { class: 'tile', href: '#/account', 'data-tile': 'membership' }, [
         el('span', { class: 'num', text: 'Membership' }),
         el('b', { class: 'tile-big', text: member ? 'Founding' : 'Not yet' }),
-        el('span', { class: 'small', text: member ? 'member since ' + date(bought[bought.length - 1].occurred_at) : 'See it on your account' })
+        el('span', { class: 'small', text: member ? 'member since ' + date(since) : 'See it on your account' })
       ])
     ]));
 
@@ -1096,6 +1099,96 @@
   }
 
   // ---------------------------------------------------------------- account
+  // ---------------------------------------------------------------- gifts and family places
+  var CODE_RE = /^[2-9A-HJ-NP-Z]{4}-?[2-9A-HJ-NP-Z]{4}-?[2-9A-HJ-NP-Z]{4}$/;
+  function tidyCode(v) {
+    var c = String(v || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+    return c.length === 12 ? c.slice(0, 4) + '-' + c.slice(4, 8) + '-' + c.slice(8) : String(v || '').trim().toUpperCase();
+  }
+  function codeLink(c) { return location.origin + '/app/#/redeem/' + c; }
+
+  // Someone opened a gift or family link. Nothing is used until they press the button, so a buyer
+  // checking their own link never spends a place by accident.
+  async function redeemView(raw) {
+    var st = await loadPlanStatus();
+    var m = msgEl();
+    var input = el('input', { type: 'text', maxlength: '20', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'XXXX-XXXX-XXXX', value: tidyCode(raw), 'aria-label': 'Your code', 'data-code-input': '' });
+    var btn = el('button', { type: 'submit', class: 'bp', 'data-redeem': '', text: 'Use this code →' });
+    var nodes = header('Gift', h1('Your gift', 'code.'), 'Someone gave you Afterstate. Use the code once, on this account, and the full plan is yours with nothing to pay.');
+    if (st && st.member && st.via !== 'admin') {
+      nodes.push(el('div', { class: 'box', 'data-redeem-member': '' }, [
+        el('p', { text: 'This account already has the full plan, so it does not need a code.' }),
+        el('p', { class: 'small', text: 'Keep the code for someone else: anyone you send the link to can use it on their own account.' }),
+        el('div', { class: 'row', style: 'margin-top:12px' }, [el('a', { class: 'bp bs', href: '#/home', text: 'Go to my plan' })])
+      ]));
+      return render(nodes, 'Gift');
+    }
+    nodes.push(el('form', { class: 'form', 'data-redeem-form': '', novalidate: true, onsubmit: function (e) {
+      e.preventDefault();
+      var code = tidyCode(input.value);
+      if (!CODE_RE.test(code)) return say(m, 'Codes have 12 letters and numbers, like ABCD-EFGH-JKMN.');
+      busy(btn, async function () {
+        try {
+          var r = await api.redeemCode(code);
+          await loadPlanStatus();
+          render(header('Gift', h1('Your plan', 'is ready.'), r.kind === 'family' ? 'Your place in the family plan is yours. Everything in Afterstate is open to you, with nothing to pay.' : 'Your gift is used. Everything in Afterstate is open to you, with nothing to pay.').concat([
+            el('p', { class: 'small', 'data-redeemed': '', text: r.welcome === false ? 'Your welcome email could not be sent just now. Your plan is ready all the same.' : 'We sent you a welcome email with a small certificate.' }),
+            el('div', { class: 'row', style: 'margin-top:16px' }, [el('a', { class: 'bp', href: '#/home', text: 'Start my plan →' })])
+          ]), 'Gift');
+          drawAlerts().catch(function () {});
+        } catch (err) { say(m, errText(err)); }
+      });
+    } }, [el('label', {}, ['Code', input]), el('p', { class: 'small', text: 'Signed in as ' + state.user.email + '. The code is used on this account.' }), btn, m]));
+    render(nodes, 'Gift');
+  }
+
+  // The codes this person bought, used or not, each with a link to copy and send.
+  async function giftsView() {
+    var co = window.AfterstateCheckout;
+    var env = co ? co.environment : 'production';
+    var list = [];
+    try { list = await api.myGifts(env); } catch (e) { list = []; }
+    var nodes = header('Gifts', h1('Gifts and', 'family places.'), 'Send each link yourself, in a message or a card. Each code works once, for one account. We do not email the people you send them to.');
+    if (env === 'sandbox') nodes.push(el('p', { class: 'small', text: 'Test mode: these come from Paddle’s sandbox.' }));
+    if (!list.length) {
+      nodes.push(el('div', { class: 'box', 'data-gifts-empty': '' }, [
+        el('p', { text: 'No codes yet.' }),
+        el('p', { class: 'small', text: 'If you just paid, your codes appear here within a minute, and we email them to you too.' }),
+        el('div', { class: 'row', style: 'margin-top:12px' }, [
+          el('button', { type: 'button', class: 'bl', text: 'Check again', onclick: function () { route(); } }),
+          el('a', { class: 'bl', href: '/gift', text: 'Give Afterstate' })
+        ])
+      ]));
+      return render(nodes, 'Gifts');
+    }
+    list.forEach(function (p) {
+      var title = p.kind === 'family' ? 'Family plan, ' + (p.seats || p.codes.length) + ' places' : 'Gift' + (p.gift_to ? ' for ' + p.gift_to : '');
+      var rows = p.codes.map(function (c, i) {
+        var cm = msgEl();
+        var state_ = c.revoked_at ? ['No longer works', ''] : c.redeemed_at ? ['Used on ' + date(c.redeemed_at), 'ok'] : ['Not used yet', 'warn'];
+        return el('div', { class: 'ff-row', 'data-gift-code': c.code }, [
+          el('div', { class: 'ff-t' }, [
+            el('span', { class: 'ff-k', text: p.kind === 'family' ? 'Place ' + (i + 1) : 'Code' }),
+            el('span', { class: 'ff-v code', text: c.code }),
+            el('span', { class: 'status ' + state_[1], text: state_[0] })
+          ]),
+          !c.redeemed_at && !c.revoked_at ? el('div', { class: 'row' }, [
+            el('button', { type: 'button', class: 'bl', 'data-copy-link': c.code, text: 'Copy link', onclick: function () { copyText(codeLink(c.code), cm); } }),
+            el('button', { type: 'button', class: 'bl', 'data-copy-code': c.code, text: 'Copy code', onclick: function () { copyText(c.code, cm); } })
+          ]) : null,
+          cm
+        ]);
+      });
+      nodes.push(el('section', { class: 'box', 'data-gift': p.transaction_id }, [
+        el('h2', { text: title }),
+        el('p', { class: 'small', text: 'Bought on ' + date(p.occurred_at) + '.' + (p.kind === 'family' ? ' To use a place yourself, open its link while signed in to this account.' : '') }),
+        rows.length ? el('div', { class: 'ff' }, rows) : el('p', { class: 'small', text: 'Your codes are on their way. Check again in a minute.' })
+      ]));
+    });
+    nodes.push(el('div', { class: 'row', style: 'margin-top:16px' }, [el('a', { class: 'bl', href: '/gift', text: 'Give Afterstate again' })]));
+    render(nodes, 'Gifts');
+  }
+
   // Founding membership: shown once live payments are open (paddle.liveOpen), in sandbox test mode, or when the person has bought.
   async function membershipBox() {
     var co = window.AfterstateCheckout;
@@ -1112,6 +1205,13 @@
         el('p', { class: 'member-h', text: 'Free plan' }),
         el('p', { class: 'small', style: 'margin:6px 0 12px', text: 'Up to ' + freeLimit() + ' accounts, with no check ins, trusted contacts or delivery. One payment of 49 USD unlocks the full plan, with no subscription.' + keepUntil() }),
         buyAction('Buy now · 49 USD')
+      ]);
+    }
+    if (st && st.member && (st.via === 'gift' || st.via === 'family')) {
+      var how = st.via === 'gift' ? 'Your plan was a gift' + (st.gift_from ? ' from ' + st.gift_from : '') : 'Your plan is a place in ' + (st.gift_from ? st.gift_from + '’s' : 'a') + ' family plan';
+      return el('div', { class: 'member', 'data-member': 'bought', 'data-member-via': st.via }, [
+        el('p', { class: 'member-h', text: 'Founding member' }),
+        el('p', { class: 'small', style: 'margin:6px 0 0', text: how + ', started on ' + date(st.purchased_at) + '. It is paid for, with nothing more to pay.' })
       ]);
     }
     if (!co || api.mode !== 'supabase') return null;
@@ -1199,6 +1299,8 @@
       setRow('Full name', 'Platforms match requests to your legal name, so the letters use it. Your contacts see it in their invitation.', [nameForm],
         { key: 'name', cls: name ? '' : 'need', badge: name ? null : el('span', { class: 'status warn', text: 'Needed' }) }),
       member ? setRow('Membership', null, [member], { key: 'membership' }) : null,
+      api.mode === 'supabase' ? setRow('Gifts and family', 'Give Afterstate to someone you love, or buy places for your family. Codes you bought, used or not, are listed here.',
+        [el('div', { class: 'row' }, [el('a', { class: 'bl', href: '/gift', text: 'Give Afterstate' }), state.plan && state.plan.buyer ? el('a', { class: 'bl', href: '#/gifts', 'data-my-codes': '', text: 'My codes' }) : null])], { key: 'gifts' }) : null,
       setRow('Password', 'Sign in without waiting for an email. If you joined with an email link, you do not have one yet.', [el('a', { class: 'bl', href: '#/password', text: 'Set or change password' })], { key: 'password' }),
       setRow('This device', 'You stay signed in here until you log out. Log out on a shared or borrowed computer.', [el('button', { type: 'button', class: 'bl', 'data-logout': '', text: 'Log out', onclick: function () { logOut(); } })], { key: 'device' })
     ]);
@@ -1283,8 +1385,10 @@
     var name = parts[0] || 'home';
     if (name === 'logout') return logOut();
     drawNav(name);
+    if (name === 'give') { location.replace('/gift'); return; }
     if (!state.user) return name === 'invite'
       ? signInView('/' + h, 'Use the email address the invitation was sent to. New to Afterstate? Create an account first.', 'signup')
+      : name === 'redeem' ? signInView('/' + h, 'Someone gave you Afterstate. Create a free account, or sign in, and your code unlocks the full plan.', 'signup')
       : name === 'signup' ? signInView(null, null, 'signup')
       : signInView(h ? '/' + h : null, null);
     try {
@@ -1305,6 +1409,8 @@
       else if (name === 'trusted') await trustedView();
       else if (name === 'invite') await inviteView(parts[1]);
       else if (name === 'handover') await handoverView(parts[1]);
+      else if (name === 'redeem') await redeemView(decodeURIComponent(parts[1] || ''));
+      else if (name === 'gifts') await giftsView();
       else if (name === 'account') await accountView();
       else if (name === 'set-password') setPasswordView(true);
       else if (name === 'password') setPasswordView(false);
