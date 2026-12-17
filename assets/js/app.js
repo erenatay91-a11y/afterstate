@@ -380,6 +380,21 @@
   // Everything it saves can be changed later on the Plan, Contacts and Check ins pages.
   var SETUP_PICKS = ['instagram', 'facebook', 'whatsapp', 'gmail', 'apple', 'google_drive', 'youtube', 'netflix',
     'spotify', 'tiktok', 'twitter', 'linkedin', 'amazon', 'paypal', 'bank', 'outlook'];
+  // The work a family faces for one account with no plan: find the right form, gather each document,
+  // and write the request. Built from the same platform rules the handover uses, nothing invented.
+  function familyTasks(id) {
+    var p = window.AFTERSTATE_PLATFORM(id);
+    if (!p) return [];
+    var oid = p.outcomes[0];
+    var o = window.AFTERSTATE_OUTCOME(oid) || {};
+    if (o.noLetter) return oid === 'wallet' ? ['Find the wallet or device, with no idea where it is'] : [];
+    var short = function (d) { var t = String(d).split(/[:(.]/)[0].replace(/[\s,]+$/, '').trim(); return t.charAt(0).toLowerCase() + t.slice(1); };
+    var tasks = [window.AFTERSTATE_FORM(p, oid) ? 'Find ' + p.name + '’s own form for a member who has died' : 'Find out who to write to at ' + p.name];
+    window.AFTERSTATE_NEEDS(p.id, oid).forEach(function (d) { tasks.push('Gather ' + short(d)); });
+    tasks.push('Write and send a request to ' + o.request);
+    return tasks;
+  }
+  function familyCount(ids) { return ids.reduce(function (n, id) { return n + familyTasks(id).length; }, 0); }
   function setupKey() { return 'afterstate_setup_' + (state.user && state.user.id); }
   function setupDone() { try { return localStorage.getItem(setupKey()) === 'done'; } catch (e) { return true; } }
   function markSetupDone() { try { localStorage.setItem(setupKey(), 'done'); } catch (e) { /* private mode */ } }
@@ -397,7 +412,37 @@
     var nodes = header('Setup', h1('Three minutes', 'to a first plan.'), 'Three short steps. You can change everything later, and add any other account from the full list.');
     nodes.push(progress);
 
-    if (s.step === 1) {
+    if (s.step === 1 && s.reveal) {
+      var ids = SETUP_PICKS.filter(function (id) { return s.picks[id]; });
+      var total = familyCount(ids);
+      var proofs = ids.filter(function (id) { return familyTasks(id).some(function (t) { return /^Gather proof of death/.test(t); }); }).length;
+      var list = el('ol', { class: 'fam-list' });
+      ids.forEach(function (id, i) {
+        var p = window.AFTERSTATE_PLATFORM(id);
+        var tasks = familyTasks(id);
+        if (!tasks.length) return;
+        list.appendChild(el('li', { class: 'fam-acc', 'data-fam': id, style: '--i:' + i }, [
+          el('div', { class: 'fam-head' }, [logo(p), el('span', { class: 'fam-name', text: p.name }), el('span', { class: 'fam-n', text: tasks.length + (tasks.length === 1 ? ' task' : ' tasks') })]),
+          el('ul', { class: 'fam-tasks' }, tasks.map(function (t) { return el('li', { text: t }); }))
+        ]));
+      });
+      var make = el('button', { type: 'button', class: 'bp', 'data-setup-reveal-next': '', text: 'Make my plan →', onclick: function () { s.reveal = false; s.step = 2; setupView(); } });
+      nodes.push(el('section', { class: 'fam', 'data-setup-reveal': String(total) }, [
+        el('p', { class: 'lbl', text: 'Without a plan' }),
+        el('h2', { class: 'fam-big' }, ['Your family would face ', el('em', { text: total + (total === 1 ? ' task.' : ' tasks.') })]),
+        el('p', { class: 'fam-sub', text: 'That is for ' + ids.length + (ids.length === 1 ? ' account' : ' accounts') + '. Each company has its own form, its own documents and its own rules, and nobody gets your password.' +
+          (proofs > 1 ? ' The same proof of death goes to ' + proofs + ' different companies, one by one.' : '') }),
+        list,
+        el('div', { class: 'fam-turn' }, [
+          el('p', { class: 'fam-turn-t' }, ['With your plan, ', el('em', { text: 'it is all ready for them.' })]),
+          el('p', { class: 'small', text: 'Your wish for each account, the link to each form, the list of documents and a letter already written. They do not have to guess what you wanted.' }),
+          el('div', { class: 'row', style: 'margin-top:16px' }, [
+            el('button', { type: 'button', class: 'bl', text: '← Change accounts', onclick: function () { s.reveal = false; setupView(); } }),
+            make
+          ])
+        ])
+      ]));
+    } else if (s.step === 1) {
       var grid = el('div', { class: 'picks', role: 'group', 'aria-label': 'Your main accounts' });
       SETUP_PICKS.forEach(function (id) {
         var p = window.AFTERSTATE_PLATFORM(id);
@@ -405,18 +450,28 @@
         cb.addEventListener('change', function () {
           if (cb.checked && isFree() && Object.keys(s.picks).length >= freeLimit()) { cb.checked = false; return say(m, FREE_LIMIT_TEXT()); }
           if (cb.checked) s.picks[id] = true; else delete s.picks[id];
+          drawCount();
         });
         grid.appendChild(el('label', { class: 'pick', 'data-pick': id }, [cb, logo(p), el('span', { text: p.name })]));
       });
+      var tally = el('p', { class: 'fam-tally', 'data-setup-count': '', 'aria-live': 'polite' });
+      var drawCount = function () {
+        var ids = Object.keys(s.picks), n = familyCount(ids);
+        tally.textContent = '';
+        if (!ids.length) { tally.appendChild(document.createTextNode('Tick the ones you use. We will show you what each one would ask of your family.')); return; }
+        tally.appendChild(el('strong', { text: n + (n === 1 ? ' task' : ' tasks') }));
+        tally.appendChild(document.createTextNode(' your family would face for ' + ids.length + (ids.length === 1 ? ' account' : ' accounts') + ', without a plan.'));
+      };
+      drawCount();
       var next = el('button', { type: 'button', class: 'bp', 'data-setup-next': '', text: 'Next →', onclick: function () {
         if (!Object.keys(s.picks).length) return say(m, 'Tick at least one account, or skip setup.');
-        s.step = 2; setupView();
+        s.reveal = true; setupView();
       } });
       nodes.push(el('div', { class: 'box' }, [
         el('h2', { text: 'Which of these do you use?' }),
         el('p', { class: 'small', text: 'Each one gets the choice most people make, which you can change later. Never type a password anywhere in Afterstate.' }),
         isFree() ? el('p', { class: 'tip', 'data-free-note': '', text: 'You are on the free plan, so you can pick up to ' + freeLimit() + ' accounts.' }) : null,
-        grid, el('div', { class: 'row', style: 'margin-top:16px' }, [next]), m
+        grid, tally, el('div', { class: 'row', style: 'margin-top:16px' }, [next]), m
       ]));
     } else if (s.step === 2 && isFree()) {
       s.contact = null;

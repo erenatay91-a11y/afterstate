@@ -198,8 +198,24 @@ ok(dom.window.location.hash === '#/setup' && $$(dom, '.picks .pick').length === 
 ok($$(dom, '.picks .pick .logo-ic svg').length === 16, 'each setup choice shows its logo');
 click(dom, button(dom, 'Next →'));
 await waitFor(() => /Tick at least one account/.test(text(dom)), 'setup needs a pick');
+ok(/Tick the ones you use/.test($(dom, '[data-setup-count]').textContent), 'before any pick, the counter explains itself');
 for (const id of ['instagram', 'gmail', 'netflix']) { const cb = $(dom, `[data-pick=${id}] input`); cb.checked = true; cb.dispatchEvent(new dom.window.Event('change')); }
+{
+  // Instagram memorial: form, proof of death, obituary, request = 4. Gmail data then close: form, 3 documents, request = 5. Netflix cancel: form, 2 documents, request = 4.
+  ok(/13 tasks your family would face for 3 accounts/.test($(dom, '[data-setup-count]').textContent), 'the counter adds up the tasks as accounts are ticked');
+}
 click(dom, button(dom, 'Next →'));
+await waitFor(() => $(dom, '[data-setup-reveal]'), 'reveal');
+{
+  const rv = $(dom, '[data-setup-reveal]');
+  ok(rv.getAttribute('data-setup-reveal') === '13' && /Your family would face 13 tasks/.test(rv.textContent), 'after the picks, the setup shows how many tasks the family would face');
+  ok($$(dom, '[data-fam]').length === 3 && $$(dom, '[data-fam=gmail] .fam-tasks li').length === 5, 'each picked account lists its own tasks');
+  ok(/Find Instagram’s own form/.test(rv.textContent) && /Gather proof of death/.test(rv.textContent) && /Write and send a request to memorialize the account/.test(rv.textContent), 'the tasks come from the platform rules: the form, the documents and the request');
+  ok(/The same proof of death goes to 2 different companies/.test(rv.textContent), 'it points out the same proof going to several companies');
+  ok(/With your plan, it is all ready for them/.test(rv.textContent), 'it turns to what the plan does about it');
+  ok(!/[\u2013\u2014]/.test(rv.textContent), 'no long dashes in the reveal');
+}
+click(dom, $(dom, '[data-setup-reveal-next]'));
 await waitFor(() => /Who should we ask if you go quiet/.test(text(dom)), 'setup step 2');
 {
   const f = $(dom, 'main form');
@@ -637,6 +653,7 @@ dom.window.close();
   for (const id of ['instagram', 'gmail', 'netflix', 'facebook']) { const cb = $(fd, `[data-pick=${id}] input`); cb.checked = true; cb.dispatchEvent(new fd.window.Event('change')); }
   ok(!$(fd, '[data-pick=facebook] input').checked && /free plan holds up to 3 accounts/.test(text(fd)), 'a fourth pick is refused with the reason');
   click(fd, button(fd, 'Next →'));
+  click(fd, await waitFor(() => $(fd, '[data-setup-reveal-next]'), 'free reveal'));
   await waitFor(() => $(fd, '[data-setup-free-contact]'), 'free contact step');
   ok(!$(fd, 'main input[type=email]') && $(fd, '[data-setup-free-contact] [data-buy-upsell]'), 'the contact step explains trusted contacts come with the full plan, with a Buy button and no invite form');
   click(fd, button(fd, 'Next →', $(fd, '[data-setup-free-contact]')));
