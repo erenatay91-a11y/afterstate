@@ -57,13 +57,13 @@
     var co = window.AfterstateCheckout;
     if (api.mode === 'supabase' && co && co.buyVisible()) {
       var bm = msgEl();
-      var b = el('button', { type: 'button', class: 'bp', 'data-buy-upsell': '', text: text || 'Buy Afterstate · 49 USD', onclick: function () {
+      var b = el('button', { type: 'button', class: 'bp', 'data-buy-upsell': '', text: text || 'Buy Afterstate · $49', onclick: function () {
         bm.textContent = '';
         busy(b, function () { return co.open(state.user).catch(function (e) { say(bm, errText(e)); }); });
       } });
       return el('div', {}, [b, bm]);
     }
-    return el('a', { class: 'bp', href: '/pricing', 'data-buy-upsell': '', text: text || 'See the full plan · 49 USD' });
+    return el('a', { class: 'bp', href: '/pricing', 'data-buy-upsell': '', text: text || 'See the full plan · $49' });
   }
   // A calm note for free plan people, with the one button that unlocks the rest.
   function upsellBox(title, text, key) {
@@ -1203,8 +1203,8 @@
     if (isFree()) {
       return el('div', { class: 'member', 'data-member': 'free' }, [
         el('p', { class: 'member-h', text: 'Free plan' }),
-        el('p', { class: 'small', style: 'margin:6px 0 12px', text: 'Up to ' + freeLimit() + ' accounts, with no check ins, trusted contacts or delivery. One payment of 49 USD unlocks the full plan, with no subscription.' + keepUntil() }),
-        buyAction('Buy now · 49 USD')
+        el('p', { class: 'small', style: 'margin:6px 0 12px', text: 'Up to ' + freeLimit() + ' accounts, with no check ins, trusted contacts or delivery. One payment of $49 unlocks the full plan, with no subscription.' + keepUntil() }),
+        buyAction('Buy now · $49')
       ]);
     }
     if (st && st.member && (st.via === 'gift' || st.via === 'family')) {
@@ -1225,13 +1225,13 @@
     }
     if (!co.buyVisible()) return null;
     var bm = msgEl();
-    var buy = el('button', { type: 'button', class: 'bp', text: 'Buy now · 49 USD', onclick: function () {
+    var buy = el('button', { type: 'button', class: 'bp', text: 'Buy now · $49', onclick: function () {
       bm.textContent = '';
       busy(buy, function () { return co.open(state.user).catch(function (e) { say(bm, errText(e)); }); });
     } });
     return el('div', { class: 'member', 'data-member': 'offer' }, [
       el('p', { class: 'member-h', text: 'Founding price' }),
-      el('p', { class: 'small', style: 'margin:6px 0 12px', text: 'One payment of 49 USD, with no subscription. The price goes up to 99 USD after launch.' + (co.environment === 'sandbox' ? ' Test mode: Paddle sandbox, use a test card.' : '') }),
+      el('p', { class: 'small', style: 'margin:6px 0 12px', text: 'One payment of $49, with no subscription. The price goes up to $99 after launch.' + (co.environment === 'sandbox' ? ' Test mode: Paddle sandbox, use a test card.' : '') }),
       buy, bm
     ]);
   }

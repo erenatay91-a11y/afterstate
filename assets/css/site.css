@@ -376,3 +376,38 @@ body{overflow-x:clip}
 .gift [hidden]{display:none!important}
 .gift [data-gift-signin]{border:1px solid var(--r);padding:20px 22px;margin:18px 0}
 .gift [data-gift-signin] p{margin:0 0 12px}
+
+/* build 7.19: price cards side by side on the same lines, gift band, the full plan as a clean grid */
+.pcards{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:16px}
+.pcard .price{border:0;background:none;padding:0;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.pcard .price .small{font-family:var(--ui);font-size:12px;letter-spacing:2px;color:var(--m);opacity:1}
+.pcard .pc-list li{white-space:normal}
+.pcard .pc-act p{margin:0 0 10px}
+.pcard .pc-act .small{font-size:12.5px;line-height:1.6}
+.pcard .pc-limits li::before{content:"–";font-size:14px;top:11px;left:3px}
+@media (min-width:761px){
+  @supports (grid-template-rows:subgrid){
+    .pcards{grid-template-rows:repeat(6,auto);row-gap:0}
+    .pcard{display:grid;grid-row:span 6;grid-template-rows:subgrid;align-content:start}
+    .pcard>.lbl{grid-row:1}
+    .pcard>.price{grid-row:2}
+    .pcard>.pc-sub{grid-row:3}
+    .pcard>.pc-list{grid-row:4;align-self:start}
+    .pcard>.pc-act{grid-row:5;align-self:start;margin-top:0}
+    .pcard>.pc-fine{grid-row:6;align-self:start}
+  }
+}
+.pgift{display:flex;align-items:center;justify-content:space-between;gap:20px 36px;margin:16px 0 8px;padding:clamp(22px,3vw,32px) clamp(22px,3vw,36px);border:1px solid var(--r);background:linear-gradient(90deg,rgba(200,64,26,.06),rgba(255,255,255,.18) 60%)}
+.legal .pgift .lbl{margin:0 0 8px;color:var(--a)}
+.legal .pgift h2{margin:0 0 8px;font-size:clamp(26px,2.6vw,32px);line-height:1.15}
+.legal .pgift p.small{margin:0;font-family:var(--ui);font-size:14px;line-height:1.6;max-width:560px;color:rgba(14,14,14,.75)}
+.pgift .bo{flex-shrink:0;background:rgba(255,255,255,.35)}
+@media (max-width:760px){.pgift{flex-direction:column;align-items:stretch;border-radius:14px}.pgift .bo{justify-content:center}}
+.pinc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px;margin:6px 0 18px;border-top:1px solid var(--r);max-width:1040px}
+.pinc-i{position:relative;padding:18px 0 18px 30px;border-bottom:1px solid rgba(212,204,188,.6)}
+.pinc-i::before{content:"✓";position:absolute;left:2px;top:18px;font-family:var(--ui);font-size:14px;color:var(--a)}
+.legal .pinc-i h3{margin:0 0 4px;font-family:var(--ui);font-size:15px;font-weight:600;line-height:1.4;color:var(--ink)}
+.legal .pinc-i p{margin:0;font-family:var(--ui);font-size:14px;line-height:1.6;color:rgba(14,14,14,.72)}
+.pinc-i a{color:inherit}
+@media (max-width:760px){.pinc{grid-template-columns:1fr}}
+.pcard .pc-act{margin-top:auto}

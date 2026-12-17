@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=7.17">
+<link rel="stylesheet" href="/assets/css/site.css?v=7.19">
 </head>
 <body>
 <header class="nav"><div class="wrap ni"><a href="/" class="logo"><img class="logo-mark" src="/assets/brand/afterstate-mark-tight.svg" alt="" width="88" height="61">Afterstate</a><nav class="nl" aria-label="Main"><a href="/#how">How it works</a><a href="/platforms">Platforms</a><a href="/pricing">Pricing</a><a href="/app/" data-signin>Sign in</a></nav></div></header>
@@ -25,7 +25,7 @@
 <div class="pcards">
 <section class="pcard pcard-main" aria-labelledby="gift-one" data-gift-card>
 <p class="lbl" id="gift-one">A gift for one person</p>
-<p class="price"><span>$49</span> <span class="small">USD · one time</span></p>
+<p class="price"><span>$49</span> <span class="small">one time</span></p>
 <p class="small pc-sub">The same founding price as your own plan. No renewals, nothing charged again.</p>
 <ul class="pc-list">
 <li>The full Afterstate plan for one person</li>
@@ -33,34 +33,36 @@
 <li>They get a welcome email and a certificate of their own</li>
 <li>Their plan stays private: you never see what is in it</li>
 </ul>
-<div class="buy" data-gift-buy hidden>
+<div class="buy pc-act" data-gift-buy hidden>
 <label class="gfield">Who is it for? <span class="small">(optional, only you see it)</span>
 <input type="text" maxlength="60" autocomplete="off" placeholder="For example Mum" data-gift-to></label>
 <label class="gfield">A note for them <span class="small">(optional, in their welcome email)</span>
 <textarea maxlength="500" rows="3" placeholder="A few words from you" data-gift-message></textarea></label>
-<p data-buy-row><button type="button" class="bp" data-gift-btn>Buy a gift · 49 USD</button></p>
+<p data-buy-row><button type="button" class="bp" data-gift-btn>Buy a gift · $49</button></p>
 <p class="msg" role="status" aria-live="polite" data-gift-msg></p>
 </div>
 </section>
 
 <section class="pcard" aria-labelledby="gift-family" data-family-card>
 <p class="lbl" id="gift-family">Family plan · up to 3 people</p>
-<p class="price"><span data-family-price>$89</span> <span class="small">USD · one time</span></p>
+<p class="price"><span data-family-price>$89</span> <span class="small">one time</span></p>
 <p class="small pc-sub">A full plan for each person. Use one place yourself if you like, and send the others.</p>
 <ul class="pc-list">
-<li>2 people for 89 USD, or 3 people for 129 USD</li>
+<li>2 people for $89, or 3 people for $129</li>
 <li>One code for each person, each for their own private plan</li>
 <li>Your own account can use one of the places</li>
 </ul>
+<div class="pc-act">
 <div class="buy" data-family-buy hidden>
 <fieldset class="gseats"><legend class="small">How many people?</legend>
-<label data-seats-opt="2"><input type="radio" name="seats" value="2" checked> 2 people · 89 USD</label>
-<label data-seats-opt="3"><input type="radio" name="seats" value="3"> 3 people · 129 USD</label>
+<label data-seats-opt="2"><input type="radio" name="seats" value="2" checked> 2 people · $89</label>
+<label data-seats-opt="3"><input type="radio" name="seats" value="3"> 3 people · $129</label>
 </fieldset>
-<p><button type="button" class="bp" data-family-btn>Buy the family plan · 89 USD</button></p>
+<p><button type="button" class="bp" data-family-btn>Buy the family plan · $89</button></p>
 <p class="msg" role="status" aria-live="polite" data-family-msg></p>
 </div>
 <p class="small" data-family-soon hidden>The family plan opens soon.</p>
+</div>
 </section>
 </div>
 
@@ -89,6 +91,6 @@
 <script src="/assets/js/api.js?v=7.17"></script>
 <script src="/assets/js/landing.js?v=7.15"></script>
 <script src="/assets/js/checkout.js?v=7.17"></script>
-<script src="/assets/js/gift.js?v=7.17"></script>
+<script src="/assets/js/gift.js?v=7.19"></script>
 </body>
 </html>

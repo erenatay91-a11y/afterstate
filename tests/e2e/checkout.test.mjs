@@ -156,7 +156,7 @@ async function giftPage(user, tweak) {
   const { q, w, calls } = await giftPage(user, (c) => { c.paddle.live.familyPrices = { 2: 'pri_live2', 3: 'pri_live3' }; });
   ok(!q('[data-family-buy]').hidden, 'gift page: family plan on sale once prices are set');
   const three = q('input[name="seats"][value="3"]'); three.checked = true; three.dispatchEvent(new w.Event('change'));
-  ok(q('[data-family-btn]').textContent.includes('129 USD'), 'gift page: choosing 3 people shows 129 USD');
+  ok(q('[data-family-btn]').textContent.includes('$129'), 'gift page: choosing 3 people shows $129');
   q('[data-family-btn]').click();
   await new Promise((r) => setTimeout(r, 20));
   ok(calls.open[0]?.items[0].priceId === 'pri_live3', 'gift page: family Buy uses the 3 person price');

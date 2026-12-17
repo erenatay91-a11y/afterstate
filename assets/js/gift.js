@@ -39,7 +39,7 @@
     var seats = function () { var r = document.querySelector('input[name="seats"]:checked'); return r ? Number(r.value) : 2; };
     var show = function () {
       var n = seats();
-      $('[data-family-btn]').textContent = 'Buy the family plan · ' + PRICES[n] + ' USD';
+      $('[data-family-btn]').textContent = 'Buy the family plan · $' + PRICES[n];
       $('[data-family-price]').textContent = '$' + PRICES[n];
     };
     document.querySelectorAll('input[name="seats"]').forEach(function (r) { r.addEventListener('change', show); });

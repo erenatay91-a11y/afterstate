@@ -653,7 +653,7 @@ dom.window.close();
   ok(/up to 3 accounts/i.test(fs.readFileSync(path.join(ROOT, 'pricing.html'), 'utf8')), 'pricing names the 3 account free plan');
   {
     const h = fs.readFileSync(path.join(ROOT, 'pricing.html'), 'utf8');
-    ok(/class="pcard pcard-main"[\s\S]*\$49[\s\S]*data-buy[\s\S]*class="pcard"[\s\S]*Up to 3 accounts[\s\S]*data-free-start/.test(h), 'pricing shows the 49 USD plan and the free plan as two cards, each with its button');
+    ok(/class="pcard pcard-main"[\s\S]*\$49[\s\S]*data-buy[\s\S]*class="pcard"[\s\S]*Up to 3 accounts[\s\S]*data-free-start/.test(h), 'pricing shows the $49 plan and the free plan as two cards, each with its button');
   }
   ok(!/Payments are not open|data-pilot/.test(fs.readFileSync(path.join(ROOT, 'pricing.html'), 'utf8')), 'pricing no longer says payments are closed for the pilot');
   ok(!/payments, may be switched off|12\. Pilot/.test(fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8')), 'terms no longer say payments may be switched off for the pilot');
@@ -686,7 +686,7 @@ dom.window.close();
   ok(/No codes yet/.test(text(gd)), 'My codes says when there are none yet');
   gd.window.close();
   const gift = fs.readFileSync(path.join(ROOT, 'gift.html'), 'utf8');
-  ok(/\$49/.test(gift) && /2 people for 89 USD, or 3 people for 129 USD/.test(gift) && /within 15 days/.test(gift), 'the gift page shows 49 USD, the family prices and the 15 day refund');
+  ok(/\$49/.test(gift) && /2 people for \$89, or 3 people for \$129/.test(gift) && /within 15 days/.test(gift), 'the gift page shows $49, the family prices and the 15 day refund');
   ok(/We do not email anyone you name/.test(gift), 'the gift page says we email nobody the buyer names');
   ok(/href="\/gift"/.test(fs.readFileSync(path.join(ROOT, 'pricing.html'), 'utf8')), 'pricing links to the gift page');
   const terms = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8'), refund = fs.readFileSync(path.join(ROOT, 'refund.html'), 'utf8');

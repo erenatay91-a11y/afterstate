@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=7.15">
+<link rel="stylesheet" href="/assets/css/site.css?v=7.19">
 </head>
 <body>
 <header class="nav"><div class="wrap ni"><a href="/" class="logo"><img class="logo-mark" src="/assets/brand/afterstate-mark-tight.svg" alt="" width="88" height="61">Afterstate</a><nav class="nl" aria-label="Main"><a href="/#how">How it works</a><a href="/platforms">Platforms</a><a href="/pricing" aria-current="page">Pricing</a><a href="/app/" data-signin>Sign in</a></nav></div></header>
@@ -25,23 +25,23 @@
 <div class="pcards">
 <section class="pcard pcard-main" aria-labelledby="plan-full">
 <p class="lbl" id="plan-full">Afterstate plan · founding price</p>
-<p class="price"><span data-price>$49</span> <span class="small">USD · one time</span></p>
-<p class="small pc-sub">Founding price 49 USD, 99 USD after launch. No renewals, nothing charged again.</p>
+<p class="price"><span data-price>$49</span> <span class="small">one time</span></p>
+<p class="small pc-sub">Founding price, $99 after launch. No renewals, nothing charged again.</p>
 <ul class="pc-list">
-<li>Every account you want, from <span data-platform-count>157</span> platforms or added by name</li>
+<li>Every account you use, from <span data-platform-count>157</span> platforms</li>
 <li>Check ins by email every 30, 60 or 90 days</li>
 <li>Trusted contacts who carry out your plan</li>
-<li>Your wishes, a ready letter, the documents to gather and each platform’s form, delivered after verification</li>
 <li>A final message to the people you trust</li>
+<li>Wishes, letters and forms, sent after verification</li>
 <li>Full refund within 15 days</li>
 </ul>
-<div class="buy" data-buy hidden>
+<div class="buy pc-act" data-buy hidden>
 <p class="small" data-buy-test hidden>Test mode: this checkout runs in Paddle's sandbox. Use a test card. No real money moves.</p>
 <p data-buy-done hidden>You are a founding member. Thank you for being one of the first.</p>
-<p data-buy-row><button type="button" class="bp" data-buy-btn>Buy now · 49 USD</button></p>
+<p data-buy-row><button type="button" class="bp" data-buy-btn>Buy now · $49</button></p>
 <div data-buy-signin hidden>
 <p><a href="/app/?next=/account#/signup" class="bp">Create an account to buy</a></p>
-<p class="small">Your purchase is tied to your plan, so you need a free account first. Already have one? <a href="/app/?next=/account">Sign in</a> and buy from your Account page.</p>
+<p class="small">You need a free account first, so the purchase is tied to your plan. Already have one? <a href="/app/?next=/account">Sign in</a>.</p>
 </div>
 <p class="msg" role="status" aria-live="polite" data-buy-msg></p>
 </div>
@@ -50,31 +50,41 @@
 
 <section class="pcard" aria-labelledby="plan-free">
 <p class="lbl" id="plan-free">Free plan · to try it first</p>
-<p class="price">$0</p>
-<p class="small pc-sub">For 30 days, while you decide.</p>
+<p class="price">$0 <span class="small">for 30 days</span></p>
+<p class="small pc-sub">Try it while you decide. No card needed.</p>
 <ul class="pc-list pc-limits">
 <li>Up to 3 accounts in your plan</li>
 <li>No check ins</li>
-<li>No trusted contacts, and nothing is delivered to anyone</li>
-<li>If you do not buy within 30 days of starting, we delete the free plan and your account. We email you twice before that.</li>
+<li>No trusted contacts</li>
+<li>Nothing is delivered to anyone</li>
+<li>Deleted after 30 days, unless you buy</li>
+<li>Two emails from us before anything is deleted</li>
 </ul>
-<p><a href="/app/#/signup" class="bo" data-free-start>Start a free plan</a></p>
-<p class="small pc-fine">If someone named you as their trusted contact, your account stays and only the free plan is deleted.</p>
+<div class="pc-act"><p><a href="/app/#/signup" class="bo" data-free-start>Start a free plan</a></p></div>
+<p class="small pc-fine">If you do not buy within 30 days of starting, we delete the free plan and your account. We email you twice before that. If someone named you as their trusted contact, your account stays and only the free plan is deleted.</p>
 </section>
 </div>
-<p class="small pc-gift" data-gift-link>Buying for someone else? <a href="/gift">Give Afterstate</a> to one person, or to your family.</p>
+
+<aside class="pgift" aria-labelledby="gift-band" data-gift-link>
+<div class="pgift-t">
+<p class="lbl" id="gift-band">Give Afterstate</p>
+<h2>Buying for <em>someone you love?</em></h2>
+<p class="small">The full plan for one person is $49. A family plan covers 2 people for $89, or 3 for $129. You send each code yourself.</p>
+</div>
+<a href="/gift" class="bo">See gift options</a>
+</aside>
 
 <h2>Everything in the full plan</h2>
-<ul>
-<li>A plan for every account you choose, from a catalogue of <span data-platform-count>157</span> platforms in <span data-category-count>15</span> categories (social media, email, streaming, banks, crypto and more), plus your own custom accounts. Rules for <span data-checked-count>40</span> of them are checked on their own help pages; see the <a href="/platforms">platform list</a>.</li>
-<li>For each account, the outcomes that platform actually allows: delete, memorialise, cancel or pass on.</li>
-<li>Trusted contacts: invite the people who will carry out your plan.</li>
-<li>Regular check ins by email (every 30, 60 or 90 days). If you go quiet, we ask your trusted contacts whether you are OK.</li>
-<li>A final message to the people you trust.</li>
-<li>Two person review of any death report before anything is shared. You are emailed first and can cancel a false report.</li>
-<li>After verification, your contacts get your wishes, the documents to gather, a ready letter and a link to each platform's own form.</li>
-<li>Edit your plan as often as you like, and delete your account and all of its data at any time.</li>
-</ul>
+<div class="pinc">
+<div class="pinc-i"><h3>Every account you use</h3><p><span data-platform-count>157</span> platforms in <span data-category-count>15</span> categories, from social media to banks and crypto, or add your own by name. Rules for <span data-checked-count>40</span> are checked on their own help pages. See the <a href="/platforms">platform list</a>.</p></div>
+<div class="pinc-i"><h3>Only what each platform allows</h3><p>For each account you choose what that platform actually offers: delete, memorialise, cancel or pass on.</p></div>
+<div class="pinc-i"><h3>People you trust</h3><p>Invite the people who will carry out your plan. They see nothing of it until your death is verified.</p></div>
+<div class="pinc-i"><h3>Check ins by email</h3><p>Every 30, 60 or 90 days. If you go quiet, we ask your trusted contacts whether you are OK.</p></div>
+<div class="pinc-i"><h3>A final message</h3><p>A few words for the people you trust, read with your plan after verification.</p></div>
+<div class="pinc-i"><h3>A person checks, by hand</h3><p>A person at Afterstate checks every death report. You are emailed first and can cancel a false report. Nothing is automatic.</p></div>
+<div class="pinc-i"><h3>Everything prepared for them</h3><p>After verification your contacts get your wishes, the documents to gather, a ready letter and a link to each platform's own form.</p></div>
+<div class="pinc-i"><h3>Yours to change</h3><p>Edit your plan as often as you like. Delete your account and all of its data at any time.</p></div>
+</div>
 <p class="small">One payment covers your plan for as long as your account exists. There are no renewals and nothing is charged again.</p>
 
 <h2>Refunds</h2>
