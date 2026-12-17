@@ -750,7 +750,7 @@
       ['Day ' + (per + Math.ceil(gr / 2)), 'No answer? We remind you again halfway through the waiting time.'],
       ['Day ' + (per + gr), 'Still nothing at the end of it? We email your trusted contacts: “We haven’t heard from you know who. Are they OK?” They see nothing of your plan.'],
       ['Then', 'If you are fine, one of them presses “They are OK” and we start again. If you have died, they report it.'],
-      ['Before anything opens', 'You are emailed first and can cancel. Then two separate reviewers check the death record and the contact. Only then does your plan open.']
+      ['Before anything opens', 'You are emailed first and can cancel. Then a person at Afterstate checks the death record and the contact by hand. Only then does your plan open.']
     ];
     return el('section', { class: 'box ck-flow', 'data-checkin-flow': '' }, [
       el('h2', { text: 'What happens if you go quiet' }),
@@ -778,7 +778,7 @@
     var list = await api.contacts();
     await loadPlanStatus();
     var free = isFree();
-    var nodes = header('Trusted contacts', h1('Who should', 'carry out your plan?'), 'They get an invitation now, and nothing else. Your plan opens to them only after two reviewers verify your death and their authority.');
+    var nodes = header('Trusted contacts', h1('Who should', 'carry out your plan?'), 'They get an invitation now, and nothing else. Your plan opens to them only after a person at Afterstate verifies your death and their authority by hand.');
     if (!state.profile.full_name) nodes.push(nameBox());
     var labels = { invited: ['Invited', 'warn'], accepted: ['Accepted', 'ok'], declined: ['Declined', ''], revoked: ['Removed', ''] };
     list.forEach(function (c) {
@@ -1022,7 +1022,7 @@
     render(header('Invitation', h1((nm(c.owner_name) || 'Someone') + ' trusts you', 'with their digital plan.'), 'They wrote down what should happen to their online accounts. If they die, you will be the one to send the requests, with everything prepared for you.').concat([
       el('div', { class: 'box' }, [
         el('p', { style: 'margin:0', text: 'What accepting means:' }),
-        el('ul', { class: 'small' }, [el('li', { text: 'You see nothing of their plan now.' }), el('li', { text: 'If they stop answering our regular check ins, we email you to ask whether they are OK. One click says they are.' }), el('li', { text: 'If they die, you can report it here. They are emailed first and can cancel.' }), el('li', { text: 'After two reviewers verify it, you get their wishes, the documents to gather, a letter and each platform’s form.' }), el('li', { text: 'You can step down at any time.' })])
+        el('ul', { class: 'small' }, [el('li', { text: 'You see nothing of their plan now.' }), el('li', { text: 'If they stop answering our regular check ins, we email you to ask whether they are OK. One click says they are.' }), el('li', { text: 'If they die, you can report it here. They are emailed first and can cancel.' }), el('li', { text: 'After a person at Afterstate verifies it, you get their wishes, the documents to gather, a letter and each platform’s form.' }), el('li', { text: 'You can step down at any time.' })])
       ]),
       el('div', { class: 'row' }, [yes, no]), m
     ]), 'Invitation');
@@ -1084,7 +1084,7 @@
       if (ta.value.trim().length < 10) return say(m, 'Please add the date and where it is recorded.');
       if (!ok.checked) return say(m, 'Please confirm the statement.');
       busy(b, async function () { try { await api.requestRelease(c.owner_id, ta.value.trim()); trustedView(); if (api.mode === 'demo') drawDemo(); } catch (err) { say(m, errText(err)); } });
-    } }, [field('What happened', ta), el('label', { class: 'check' }, [ok, el('span', { text: 'I confirm this is true. I understand they will be emailed first and that two reviewers will check it.' })]), el('div', { class: 'row', style: 'margin-top:12px' }, [b]), m]));
+    } }, [field('What happened', ta), el('label', { class: 'check' }, [ok, el('span', { text: 'I confirm this is true. I understand they will be emailed first and that a person at Afterstate will check it.' })]), el('div', { class: 'row', style: 'margin-top:12px' }, [b]), m]));
     return wrap;
   }
 
