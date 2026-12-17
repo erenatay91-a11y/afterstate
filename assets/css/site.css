@@ -412,3 +412,4 @@ body{overflow-x:clip}
 @media (max-width:760px){.pinc{grid-template-columns:1fr}}
 @media (max-width:760px){.pcard .pc-act{margin-top:auto}}
 .legal.pricing>p.small{font-size:14px;line-height:1.7}
+.pcard .pc-act .msg:empty{display:none}
