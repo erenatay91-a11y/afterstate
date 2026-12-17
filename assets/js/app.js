@@ -880,7 +880,7 @@
       cards.push({ c: c, ta: ta, was: ta.value });
       list.appendChild(el('div', { class: 'pm-card', 'data-pmsg': c.email }, [
         el('div', { class: 'pm-head' }, [
-          el('p', { class: 'pm-for' }, ['For ', el('em', { text: nm(c.name) })]),
+          el('p', { class: 'pm-for' }, ['For ', el('em', { text: firstName(c.name) })]),
           el('span', { class: 'pm-who', text: (c.relationship ? c.relationship + ' · ' : '') + (c.status === 'accepted' ? 'Only ' + firstName(c.name) + ' reads this' : 'Invited. Only ' + firstName(c.name) + ' reads this, once they accept') })
         ]),
         ta,
@@ -1059,7 +1059,7 @@
       el('p', { class: 'lbl', style: 'margin:6px 0 10px', text: 'What each of them reads first' })
     ].concat(personalList.map(function (x) {
       return el('div', { class: 'pm-open', 'data-pmsg-preview': x.email }, [
-        el('p', { class: 'pm-for' }, ['For ', el('em', { text: x.name })]),
+        el('p', { class: 'pm-for' }, ['For ', el('em', { text: firstName(x.name) })]),
         el('p', { class: 'pm-text', text: x.body }),
         el('p', { class: 'small', style: 'margin:10px 0 0', text: 'Only ' + firstName(x.name) + ' sees this.' })
       ]);
