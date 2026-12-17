@@ -366,7 +366,7 @@
 .app .fam-tally{font-family:var(--ui);font-size:14px;line-height:1.6;color:var(--m);margin:16px 0 0;min-height:22px}
 .app .fam-tally strong{color:var(--a);font-weight:600}
 .fam{margin-bottom:12px}
-.fam-big{font-size:clamp(38px,5vw,62px);line-height:1.04;margin:6px 0 0}
+.app .fam-big{font-size:clamp(38px,5vw,62px);line-height:1.04;margin:6px 0 0}
 .fam-sub{font-size:clamp(18px,1.6vw,21px);max-width:660px;margin:14px 0 22px;color:rgba(14,14,14,.78)}
 .fam-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .fam-acc{background:rgba(255,255,255,.5);border:1px solid var(--r);border-radius:var(--rad,16px);padding:18px 20px;animation:famIn .5s ease both;animation-delay:calc(var(--i,0) * 90ms)}
