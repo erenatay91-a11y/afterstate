@@ -24,10 +24,10 @@ const fonts = {
 };
 
 ok(W.longDate('2026-12-16T13:20:00Z') === '16 December 2026', 'date in words');
-ok(W.money(4900, 'USD') === '49.00 USD' && W.money(0, 'usd') === '0.00 USD' && W.money(500, 'JPY') === '500 JPY', 'amounts');
+ok(W.money(4900, 'USD') === '$49' && W.money(4950, 'USD') === '$49.50' && W.money(0, 'usd') === '$0' && W.money(4900, 'EUR') === '49.00 EUR' && W.money(500, 'JPY') === '500 JPY', 'amounts');
 ok(W.welcomeSubject(true) === 'Welcome, founding member' && W.welcomeSubject(false) === 'Welcome to Afterstate', 'subjects');
 
-const base = { name: 'Şule Gök', email: 'sule@example.com', date: '16 December 2026', amount: '49.00 USD', orderId: 'txn_01abc' };
+const base = { name: 'Şule Gök', email: 'sule@example.com', date: '16 December 2026', amount: '$49', orderId: 'txn_01abc' };
 const founding = W.welcomeEmail('https://afterstate.xyz', { ...base, founding: true });
 const regular = W.welcomeEmail('https://afterstate.xyz', { ...base, founding: false });
 ok(founding.includes('founding member.') && founding.includes('Your founding price is yours to keep.'), 'founding email');
@@ -42,12 +42,12 @@ ok(!/\u2014/.test(founding + regular), 'no long dashes');
 const gift = W.welcomeEmail('https://afterstate.xyz', { ...base, founding: true, via: 'gift', from: 'Eren Atay', message: 'For you, Mum.\n<b>x</b>', orderId: 'ABCD-EFGH-JKMN' });
 ok(gift.includes('Eren Atay gave you Afterstate as a gift') && gift.includes('A note from Eren') && gift.includes('For you, Mum.'), 'gift welcome names the giver and shows the note');
 ok(!gift.includes('<b>x</b>') && gift.includes('&lt;b&gt;'), 'gift note is escaped');
-ok(gift.includes('Your founding place is yours to keep.') && !gift.includes('49.00 USD') && !gift.includes('refund'), 'gift welcome shows no price or refund line');
+ok(gift.includes('Your founding place is yours to keep.') && !gift.includes('$49') && !gift.includes('refund'), 'gift welcome shows no price or refund line');
 ok(gift.includes('>Code<') && gift.includes('ABCD-EFGH-JKMN'), 'gift welcome shows the code');
 const fam = W.welcomeEmail('https://afterstate.xyz', { ...base, founding: true, via: 'family', orderId: 'ABCD-EFGH-JKMN' });
 ok(fam.includes('place in your family plan'), 'family welcome without a giver');
 ok(W.viaLine({ via: 'gift' }).startsWith('Someone who cares about you'), 'gift with no giver name');
-const codes = { name: 'Eren Atay', amount: '129.00 USD', orderId: 'txn_fam' };
+const codes = { name: 'Eren Atay', amount: '$129', orderId: 'txn_fam' };
 const famMail = W.codesEmail('https://afterstate.xyz', { ...codes, kind: 'family', codes: ['AAAA-BBBB-CCCC', 'DDDD-EEEE-FFFF', 'GGGG-HHHH-JJJJ'] });
 ok(W.codesSubject({ kind: 'family', codes: [1, 2, 3] }) === 'Your Afterstate family plan: 3 places', 'family codes subject');
 ok(famMail.includes('Place 3') && famMail.includes('https://afterstate.xyz/app/#/redeem/GGGG-HHHH-JJJJ') && famMail.includes('To use a place yourself'), 'family codes email lists each place with its link');

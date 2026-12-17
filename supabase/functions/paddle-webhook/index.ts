@@ -39,7 +39,7 @@ const SITE_URL = (Deno.env.get('SITE_URL') ?? 'https://afterstate.xyz').replace(
 const FROM = Deno.env.get('MAIL_FROM') ?? 'Afterstate <hello@notify.afterstate.xyz>';
 const REPLY_TO = 'hello@afterstate.xyz';
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
-// The founding price (49 USD), live and sandbox. When a later price replaces it, its buyers get the
+// The founding price ($49), live and sandbox. When a later price replaces it, its buyers get the
 // regular member certificate. FOUNDING_PRICE_IDS overrides this list.
 const FOUNDING_PRICE_IDS = (Deno.env.get('FOUNDING_PRICE_IDS') ?? 'pri_01m9zdxa2fzwzx3cgagfge4gbg,pri_01m9z6q7dtx53aab07dtrx5qqt')
   .split(',').map((x) => x.trim()).filter(Boolean);
@@ -357,12 +357,13 @@ function longDate(iso) {
   return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(isNaN(t.getTime()) ? new Date() : t);
 }
 
-/** 49.00 USD from 4900 and USD. Zero decimal currencies (JPY, KRW) are shown as they are. */
+/** $49 from 4900 and USD ($49.50 when there are cents). Other currencies read 49.00 EUR; zero decimal ones (JPY, KRW) are shown as they are. */
 function money(minor, currency) {
   const cur = String(currency || 'USD').toUpperCase();
   const zero = ['JPY', 'KRW'].includes(cur);
   const n = Number(minor);
-  if (!Number.isFinite(n)) return cur;
+  if (!Number.isFinite(n)) return cur === 'USD' ? '$' : cur;
+  if (cur === 'USD') return '$' + (n % 100 === 0 ? String(n / 100) : (n / 100).toFixed(2));
   return `${zero ? n.toFixed(0) : (n / 100).toFixed(2)} ${cur}`;
 }
 
