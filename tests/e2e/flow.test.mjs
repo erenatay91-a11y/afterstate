@@ -301,12 +301,26 @@ type(dom, ins[1], 'sister@example.com'); submit(dom, cf);
 await waitFor(() => $(dom, '[data-contact="sister@example.com"]'), 'contact listed');
 ok(/Invited/.test($(dom, '[data-contact="sister@example.com"]').textContent), 'contact shows as invited');
 
-await goTo(dom, 'message', () => $(dom, 'main textarea'));
-type(dom, $(dom, 'main textarea'), 'Thank you for everything.'); submit(dom, $(dom, 'main form'));
-await waitFor(() => /Saved/.test($(dom, 'main .msg').textContent), 'message saved');
-ok(true, 'final message saved');
+ok(/Write Ayse a message/.test($(dom, '[data-pmsg-link="sister@example.com"]').textContent), 'each trusted contact has a link to write them a message');
+await goTo(dom, 'message', () => $(dom, '[data-pmsg="sister@example.com"] textarea'));
+{
+  const card = $(dom, '[data-pmsg="sister@example.com"]');
+  ok(/For Ayse/.test(card.querySelector('.pm-for').textContent) && /Only Ayse reads this, once they accept/.test(card.textContent), 'the message page has a letter card for each trusted contact, saying only they read it');
+  ok(card.querySelector('textarea').maxLength === 2000 && $(dom, '[data-msg-all] textarea'), 'each card takes up to 2000 characters, and there is a message for everyone too');
+  type(dom, card.querySelector('textarea'), 'Ayse, you were always the brave one.');
+  type(dom, $(dom, '[data-msg-all] textarea'), 'Thank you for everything.');
+  submit(dom, $(dom, 'main form'));
+  await waitFor(() => /Saved/.test($(dom, 'main .msg').textContent), 'message saved');
+  const d = db(dump(dom));
+  const sis = d.contacts.find((c) => c.email === 'sister@example.com');
+  ok(d.personal && d.personal[sis.id] && d.personal[sis.id].body === 'Ayse, you were always the brave one.', 'the personal message is saved against that contact');
+  ok(Object.values(d.messages).includes('Thank you for everything.'), 'final message saved');
+}
+await goTo(dom, 'home', () => $(dom, '[data-dash-step=message]'));
+ok(/Written for Ayse/.test($(dom, '[data-dash-step=message]').textContent), 'the overview says who has a message');
 
 await goTo(dom, 'preview', () => $$(dom, '[data-handover]').length === 4);
+ok(/For Ayse/.test($(dom, '[data-pmsg-preview="sister@example.com"]').textContent) && /Only Ayse sees this/.test($(dom, '[data-pmsg-preview="sister@example.com"]').textContent), 'preview shows each personal message, marked as only for that person');
 const prevLetter = $(dom, '[data-handover=instagram] textarea').value;
 ok(/Eren Test/.test(prevLetter) && /delete the account/.test(prevLetter) && /@erentest/.test(prevLetter), 'preview letter has name, wish and account');
 ok(/close family/.test($(dom, '[data-handover=instagram] .docs').textContent), 'deletion adds the family proof document');
@@ -486,6 +500,13 @@ await waitFor(() => $$(dom, '[data-handover]').length === 4, 'handover');
 const letter = $(dom, '[data-handover=instagram] textarea').value;
 ok(/Eren Test/.test(letter) && /I am Ayse Test, their sister/.test(letter), 'handover letter is signed by the contact');
 ok(/Thank you for everything/.test(text(dom)), 'handover shows the final message');
+{
+  const opened = $(dom, '[data-pmsg-open]');
+  ok(opened && /For you, from Eren/.test(opened.textContent) && /you were always the brave one/.test(opened.textContent), 'the contact reads their own message first, from the owner by first name');
+  const first = $(dom, 'main [data-pmsg-open], main [data-form-facts], main [data-handover]');
+  ok(first && first.hasAttribute('data-pmsg-open'), 'the personal message comes before the forms and the accounts');
+  ok(/Their message to everyone/.test(text(dom)), 'the message for everyone is labelled as such when there is a personal one');
+}
 {
   const N = dom.window.AFTERSTATE_NAME;
   ok(N('eren atay') === 'Eren Atay' && N('EREN ATAY') === 'Eren Atay' && N('Anna van der Berg') === 'Anna van der Berg' && N('İREM ŞAHİN') === 'İrem Şahin' && N('') === '',

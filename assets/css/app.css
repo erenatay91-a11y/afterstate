@@ -342,3 +342,22 @@
 @media (max-width:520px){.app .ff-row{padding:10px 12px}.app .ff-v{font-size:15px}}
 .ff-v.code{font-family:'JetBrains Mono',ui-monospace,monospace;letter-spacing:1.5px}
 [data-code-input]{font-family:'JetBrains Mono',ui-monospace,monospace;letter-spacing:2px;text-transform:uppercase}
+
+/* build 7.20: final messages, one for each trusted contact.
+   Written like a letter: paper card, EB Garamond, the name in red italic. */
+.pm-list{display:grid;gap:14px;margin-bottom:14px}
+.pm-card,.pm-open{position:relative;background:#fffdf8;border:1px solid var(--r);border-radius:var(--rad,16px);padding:clamp(22px,3vw,34px) clamp(20px,3vw,36px);box-shadow:0 1px 0 rgba(14,14,14,.03),0 18px 40px -28px rgba(14,14,14,.25)}
+.pm-card::before,.pm-open::before{content:"";position:absolute;left:0;top:22px;bottom:22px;width:3px;border-radius:0 3px 3px 0;background:var(--a);opacity:.75}
+.pm-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap}
+.pm-for{font-family:'EB Garamond',Georgia,serif;font-size:clamp(26px,2.6vw,34px);line-height:1.1;margin:0}
+.pm-for em{font-style:italic;color:var(--a)}
+.pm-who{font-family:var(--ui);font-size:11px;font-weight:500;letter-spacing:1.4px;text-transform:uppercase;color:var(--m)}
+.app textarea.pm-body{display:block;width:100%;margin:16px 0 0;min-height:150px;resize:vertical;font-family:'EB Garamond',Georgia,serif;font-size:21px;line-height:1.6;color:var(--ink);background:repeating-linear-gradient(transparent 0,transparent 32.6px,rgba(14,14,14,.07) 32.6px,rgba(14,14,14,.07) 33.6px);background-attachment:local;border:0;border-radius:0;padding:0 2px;box-shadow:none}
+.app textarea.pm-body:focus{outline:none;box-shadow:none}
+.pm-card:focus-within{border-color:rgba(200,64,26,.5);box-shadow:0 0 0 3px rgba(200,64,26,.1),0 18px 40px -28px rgba(14,14,14,.25)}
+.pm-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;min-height:22px}
+.pm-sign{font-family:'EB Garamond',Georgia,serif;font-style:italic;font-size:20px;color:var(--m)}
+.pm-count{font-family:var(--ui);font-size:12px;color:var(--m)}
+.pm-text{font-family:'EB Garamond',Georgia,serif;font-style:italic;font-size:clamp(21px,2.2vw,26px);line-height:1.55;white-space:pre-wrap;margin:14px 0 0}
+.pm-open{margin-bottom:14px}
+.app .pm-all h2{font-size:clamp(22px,2vw,26px)}

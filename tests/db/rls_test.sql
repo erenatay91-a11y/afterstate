@@ -128,7 +128,8 @@ reset role;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'sister@example.com');
 select pg_temp.check((select count(*) from public.plan_items) = 2, 'contact sees the plan after release');
 select pg_temp.check((select body from public.final_messages) = 'Thank you for everything.', 'contact sees the final message after release');
-select pg_temp.check((select full_name from public.profiles where id = '00000000-0000-0000-0000-00000000000a') = 'Eren Test', 'contact sees owner name after release');
+select pg_temp.check(public.released_owner_name('00000000-0000-0000-0000-00000000000a') = 'Eren Test', 'contact sees owner name after release');
+select pg_temp.check((select count(*) from public.profiles where id = '00000000-0000-0000-0000-00000000000a') = 0, 'contact cannot read the owner profile row');
 with u as (update public.plan_items set note = 'x' returning 1)
   select pg_temp.check((select count(*) from u) = 0, 'contact cannot change the plan');
 reset role;
