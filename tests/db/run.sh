@@ -23,9 +23,13 @@ PSQL=(psql -X -q -h "$DIR" -p "$PORT" -U postgres -v ON_ERROR_STOP=1)
 "${PSQL[@]}" -d t -f "$HERE/../../supabase/migrations/20261216170000_welcome_email.sql" >/dev/null
 "${PSQL[@]}" -d t -f "$HERE/../../supabase/migrations/20261216190000_gifts_family.sql" >/dev/null
 "${PSQL[@]}" -d t -f "$HERE/../../supabase/migrations/20261216190000_gifts_family.sql" >/dev/null
+"${PSQL[@]}" -d t -f "$HERE/../../supabase/migrations/20261217090000_contact_profile_privacy.sql" >/dev/null
+"${PSQL[@]}" -d t -f "$HERE/../../supabase/migrations/20261217120000_personal_messages.sql" >/dev/null
+"${PSQL[@]}" -d t -f "$HERE/../../supabase/migrations/20261217120000_personal_messages.sql" >/dev/null
 "${PSQL[@]}" -d t -f "$HERE/rls_test.sql"
 "${PSQL[@]}" -d t -f "$HERE/checkin_test.sql"
 "${PSQL[@]}" -d t -f "$HERE/purchases_test.sql"
 "${PSQL[@]}" -d t -f "$HERE/free_plan_test.sql"
 "${PSQL[@]}" -d t -f "$HERE/welcome_test.sql"
 "${PSQL[@]}" -d t -f "$HERE/gifts_test.sql"
+"${PSQL[@]}" -d t -f "$HERE/personal_messages_test.sql"

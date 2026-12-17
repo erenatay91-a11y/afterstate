@@ -87,7 +87,7 @@
   function drawNav(route) {
     nav.innerHTML = '';
     if (!state.user) return;
-    var items = [['home', 'Overview'], ['plan', 'Plan'], ['checkin', 'Check ins'], ['contacts', 'Contacts'], ['message', 'Message'], ['preview', 'Preview'], ['trusted', 'Trusted by']];
+    var items = [['home', 'Overview'], ['plan', 'Plan'], ['checkin', 'Check ins'], ['contacts', 'Contacts'], ['message', 'Messages'], ['preview', 'Preview'], ['trusted', 'Trusted by']];
     if (state.admin) items.push(['admin', 'Review']);
     items.push(['account', 'Account']);
     items.forEach(function (i) {
@@ -253,7 +253,8 @@
       api.contacts().catch(function () { return []; }),
       api.profile(),
       api.message().catch(function () { return null; }),
-      co && api.mode === 'supabase' ? api.purchases(co.environment).catch(function () { return []; }) : Promise.resolve([])
+      co && api.mode === 'supabase' ? api.purchases(co.environment).catch(function () { return []; }) : Promise.resolve([]),
+      api.personalMessages ? api.personalMessages().catch(function () { return []; }) : Promise.resolve([])
     ]);
     var items = got[0], contacts = got[1], bought = got[4];
     state.profile = got[2] || state.profile;
@@ -263,6 +264,13 @@
     var accepted = contacts.filter(function (c) { return c.status === 'accepted'; });
     var invited = contacts.filter(function (c) { return c.status === 'invited'; });
     var hasMessage = !!(got[3] && (got[3].body || '').trim());
+    var wroteFor = contacts.filter(function (c) { return (got[5] || []).some(function (r) { return r.contact_id === c.id && (r.body || '').trim(); }); });
+    var forNames = wroteFor.map(function (c) { return nm(c.name).split(/\s+/)[0]; });
+    var msgHint = forNames.length
+      ? 'Written for ' + (forNames.length > 1 ? forNames.slice(0, -1).join(', ') + ' and ' + forNames[forNames.length - 1] : forNames[0]) + '. Each reads only their own, after verification.'
+      : hasMessage ? 'Written for everyone. Only read after verification.'
+      : accepted.length || invited.length ? 'Optional. A few words of their own for ' + nm((accepted[0] || invited[0]).name).split(/\s+/)[0] + (accepted.length + invited.length > 1 ? ' and the others.' : '.')
+      : 'Optional. A few words for each person you trust.';
     var per = p.checkin_days || 60;
     var last = p.last_checkin_at ? Date.parse(p.last_checkin_at) : null;
     var next = last ? last + per * DAY : null;
@@ -276,7 +284,7 @@
       { key: 'plan', done: items.length > 0, label: 'Wishes for your accounts', hint: items.length ? items.length + (items.length === 1 ? ' account' : ' accounts') + ' with a wish' : 'Pick your accounts and what should happen to each.', href: '#/plan', go: 'Choose your accounts' },
       { key: 'contact', done: accepted.length > 0, half: invited.length > 0, label: 'A trusted contact who accepted', hint: accepted.length ? accepted.map(function (c) { return c.name; }).join(', ') : invited.length ? 'Waiting for ' + invited.map(function (c) { return c.name; }).join(', ') + ' to accept.' : 'Someone we ask if you go quiet.', href: '#/contacts', go: invited.length ? 'See your invitations' : 'Add a trusted contact' },
       { key: 'checkin', done: !!next && !due, label: 'Check ins on track', hint: next ? (due ? 'Your answer is due.' : 'Next question on ' + date(next) + '.') : 'Choose how often we ask.', href: '#/checkin', go: due ? 'Answer now' : 'Set your check ins' },
-      { key: 'message', done: hasMessage, optional: true, label: 'A final message', hint: hasMessage ? 'Written. Only read after verification.' : 'Optional, a few words for the people you love.', href: '#/message', go: 'Write a message' }
+      { key: 'message', done: hasMessage || wroteFor.length > 0, optional: true, label: 'Final messages', hint: msgHint, href: '#/message', go: 'Write your last words' }
     ];
     var score = steps.reduce(function (s, x) { return s + (x.done ? 1 : x.half ? 0.5 : 0); }, 0);
     var share = score / steps.length;
@@ -778,6 +786,8 @@
     var list = await api.contacts();
     await loadPlanStatus();
     var free = isFree();
+    var wrote = {};
+    if (!free && api.personalMessages) (await api.personalMessages().catch(function () { return []; })).forEach(function (r) { wrote[r.contact_id] = true; });
     var nodes = header('Trusted contacts', h1('Who should', 'carry out your plan?'), 'They get an invitation now, and nothing else. Your plan opens to them only after a person at Afterstate verifies your death and their authority by hand.');
     if (!state.profile.full_name) nodes.push(nameBox());
     var labels = { invited: ['Invited', 'warn'], accepted: ['Accepted', 'ok'], declined: ['Declined', ''], revoked: ['Removed', ''] };
@@ -795,6 +805,8 @@
         if (!confirm('Delete ' + c.name + ' from your list?')) return;
         busy(e.target, async function () { try { await api.removeContact(c.id); contactsView(); } catch (err) { say(m, errText(err)); } });
       } }));
+      if (!free && (c.status === 'accepted' || c.status === 'invited')) actions.insertBefore(el('a', { class: 'bl', href: '#/message', 'data-pmsg-link': c.email,
+        text: wrote[c.id] ? 'Change your message to ' + firstName(c.name) : 'Write ' + firstName(c.name) + ' a message' }), actions.firstChild);
       var lab = labels[c.status] || [c.status, ''];
       if (c.status === 'invited' && !c.invite_sent_at) lab = ['Not emailed yet', 'warn'];
       nodes.push(el('div', { class: 'box', 'data-contact': c.email }, [
@@ -832,19 +844,89 @@
     render(nodes, 'Trusted contacts');
   }
 
-  // ---------------------------------------------------------------- owner: message
+  // ---------------------------------------------------------------- owner: messages
+  // One short message for each trusted contact, plus one for everyone. Each contact reads only their own,
+  // and only after a person at Afterstate verifies the death (enforced by the database, not by this page).
+  function firstName(s) { return nm(s || '').trim().split(/\s+/)[0] || ''; }
+  function pmCount(ta, out) {
+    var upd = function () { var n = ta.value.length; out.textContent = n ? n + ' / ' + ta.maxLength : ''; };
+    ta.addEventListener('input', upd); upd();
+  }
   async function messageView() {
-    var existing = await api.message();
-    var ta = el('textarea', { maxlength: '5000', class: 'msg-body', style: 'min-height:260px' });
-    ta.value = existing ? existing.body : '';
+    var got = await Promise.all([
+      api.message().catch(function () { return null; }),
+      api.contacts().catch(function () { return []; }),
+      api.personalMessages ? api.personalMessages().catch(function () { return []; }) : Promise.resolve([]),
+      loadPlanStatus()
+    ]);
+    var existing = got[0];
+    var people = got[1].filter(function (c) { return c.status === 'invited' || c.status === 'accepted'; });
+    var saved = {};
+    got[2].forEach(function (r) { saved[r.contact_id] = r.body || ''; });
+    var free = isFree();
+    var me = firstName(state.profile && state.profile.full_name);
     var m = msgEl();
-    var b = el('button', { type: 'submit', class: 'bp', text: 'Save message' });
-    render(header('Final message', h1('A few words', 'for the people you love.'), 'Optional. Your trusted contacts read it after verification, together with your plan.').concat([
-      el('form', { onsubmit: function (e) {
-        e.preventDefault();
-        busy(b, async function () { try { await api.saveMessage(ta.value); say(m, 'Saved.', true); } catch (err) { say(m, errText(err)); } });
-      } }, [field('Your message', ta), el('div', { class: 'row', style: 'margin-top:14px' }, [b]), m])
-    ]), 'Final message');
+    var b = el('button', { type: 'submit', class: 'bp', text: 'Save messages' });
+    var cards = [];
+    var nodes = header('Final messages', h1('The last word,', 'for each of them.'), 'Optional, and private until the end. Write a few words for each person you trust. Each of them reads only their own, first, when your plan opens after a person at Afterstate verifies your death.');
+
+    var list = el('div', { class: 'pm-list' });
+    if (!free) people.forEach(function (c) {
+      var ta = el('textarea', { maxlength: '2000', class: 'pm-body', rows: '6', 'aria-label': 'Your message to ' + c.name,
+        placeholder: firstName(c.name) + ', ' });
+      ta.value = saved[c.id] || '';
+      var count = el('span', { class: 'pm-count' });
+      pmCount(ta, count);
+      cards.push({ c: c, ta: ta, was: ta.value });
+      list.appendChild(el('div', { class: 'pm-card', 'data-pmsg': c.email }, [
+        el('div', { class: 'pm-head' }, [
+          el('p', { class: 'pm-for' }, ['For ', el('em', { text: firstName(c.name) })]),
+          el('span', { class: 'pm-who', text: (c.relationship ? c.relationship + ' · ' : '') + (c.status === 'accepted' ? 'Only ' + firstName(c.name) + ' reads this' : 'Invited. Only ' + firstName(c.name) + ' reads this, once they accept') })
+        ]),
+        ta,
+        el('div', { class: 'pm-foot' }, [el('span', { class: 'pm-sign', text: me }), count])
+      ]));
+    });
+    if (free) {
+      nodes.push(upsellBox('A message for each person you trust', 'With the full plan you write each trusted contact a few words of their own. They read it first, when your plan opens to them after verification.' + keepUntil(), 'message'));
+    } else if (!people.length) {
+      nodes.push(el('div', { class: 'box pm-empty', 'data-pmsg-empty': '' }, [
+        el('h2', { style: 'margin:0', text: 'Add someone you trust first' }),
+        el('p', { class: 'small', style: 'margin:8px 0 14px', text: 'Once you name a trusted contact, you can write them a message of their own here. Nobody else sees it.' }),
+        el('a', { class: 'bl', href: '#/contacts', text: 'Add a trusted contact →' })
+      ]));
+    } else {
+      nodes.push(list);
+    }
+
+    var all = el('textarea', { maxlength: '5000', class: 'msg-body', rows: '6', 'aria-label': 'Your message to everyone' });
+    all.value = existing ? existing.body || '' : '';
+    var allWas = all.value;
+    nodes.push(el('form', { novalidate: true, onsubmit: function (e) {
+      e.preventDefault();
+      busy(b, async function () {
+        try {
+          if (all.value !== allWas) { await api.saveMessage(all.value); allWas = all.value; }
+          for (var i = 0; i < cards.length; i++) {
+            var k = cards[i];
+            if (k.ta.value.trim() === k.was.trim()) continue;
+            await api.savePersonalMessage(k.c.id, k.ta.value);
+            k.was = k.ta.value;
+          }
+          say(m, 'Saved. Nobody reads these until your plan opens.', true);
+        } catch (err) { say(m, errText(err)); }
+      });
+    } }, [
+      el('div', { class: 'box pm-all', 'data-msg-all': '' }, [
+        el('h2', { style: 'margin:0', text: people.length && !free ? 'And a few words for everyone' : 'A few words for everyone' }),
+        el('p', { class: 'small', style: 'margin:6px 0 0', text: 'Every trusted contact reads this one, after their own.' }),
+        field('Your message', all)
+      ]),
+      el('div', { class: 'row', style: 'margin-top:14px' }, [b]), m
+    ]));
+    // The personal cards sit outside the form element, so Save also covers them.
+    list.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) b.click(); });
+    render(nodes, 'Final messages');
   }
 
   // ---------------------------------------------------------------- handover (shared by preview and released view)
@@ -906,8 +988,14 @@
   function handover(data, opts) {
     var nodes = [];
     var facts = formFacts(opts);
-    if (data.items.some(function (it) { var p = window.AFTERSTATE_PLATFORM(it.platform_id, it.custom_name); var o = p && window.AFTERSTATE_OUTCOME(window.AFTERSTATE_OUTCOME_FOR(p, it.outcome)); return o && !o.noLetter; })) nodes.push(facts.box);
-    if (data.message) nodes.push(el('div', { class: 'box' }, [el('p', { class: 'lbl', text: 'Their message' }), el('p', { class: 'final', text: data.message })]));
+    var needsFacts = data.items.some(function (it) { var p = window.AFTERSTATE_PLATFORM(it.platform_id, it.custom_name); var o = p && window.AFTERSTATE_OUTCOME(window.AFTERSTATE_OUTCOME_FOR(p, it.outcome)); return o && !o.noLetter; });
+    if (data.personal) nodes.push(el('div', { class: 'pm-open', 'data-pmsg-open': '' }, [
+      el('p', { class: 'pm-for' }, ['For you, from ', el('em', { text: firstName(data.ownerName) || 'them' })]),
+      el('p', { class: 'pm-text', text: data.personal })
+    ]));
+    if (data.message) nodes.push(el('div', { class: 'box' }, [el('p', { class: 'lbl', text: data.personal ? 'Their message to everyone' : 'Their message' }), el('p', { class: 'final', text: data.message })]));
+    // The words come first. The paperwork starts after them.
+    if (needsFacts) nodes.push(facts.box);
     if (!data.items.length) nodes.push(el('p', { class: 'small', text: 'No accounts in this plan yet.' }));
     data.items.forEach(function (it) {
       var p = window.AFTERSTATE_PLATFORM(it.platform_id, it.custom_name);
@@ -960,10 +1048,26 @@
   async function previewView() {
     var items = await api.plan();
     var msg = await api.message();
-    var data = { ownerName: state.profile.full_name, items: items, message: msg ? msg.body : '' };
+    var contacts = await api.contacts().catch(function () { return []; });
+    var pms = api.personalMessages ? await api.personalMessages().catch(function () { return []; }) : [];
+    var personalList = pms.map(function (r) {
+      var c = contacts.find(function (x) { return x.id === r.contact_id; });
+      return c && (r.body || '').trim() ? { name: nm(c.name), email: c.email, body: r.body } : null;
+    }).filter(Boolean);
+    var data = { ownerName: state.profile.full_name, items: items, message: msg ? msg.body : '', personalList: personalList };
+    var personalNodes = personalList.length ? [
+      el('p', { class: 'lbl', style: 'margin:6px 0 10px', text: 'What each of them reads first' })
+    ].concat(personalList.map(function (x) {
+      return el('div', { class: 'pm-open', 'data-pmsg-preview': x.email }, [
+        el('p', { class: 'pm-for' }, ['For ', el('em', { text: firstName(x.name) })]),
+        el('p', { class: 'pm-text', text: x.body }),
+        el('p', { class: 'small', style: 'margin:10px 0 0', text: 'Only ' + firstName(x.name) + ' sees this.' })
+      ]);
+    })) : [];
     var dl = el('button', { type: 'button', class: 'bl', 'data-download-plan': '', text: 'Download my plan', onclick: function () { downloadPlan(data); } });
     render(header('Preview', h1('What your contacts', 'will see.'), 'This opens to them only after verification. Check that every wish reads the way you mean it.').concat(
       [el('div', { class: 'row', style: 'margin-bottom:14px' }, [dl, el('span', { class: 'small', text: 'A text file with every wish, document list, letter and form link. Keep it with your will or other papers.' })])],
+      personalNodes,
       handover(data, { ownerId: 'preview', contactName: null, preview: true })
     ), 'Preview');
   }
@@ -973,7 +1077,9 @@
     var line = '========================================';
     var out = ['AFTERSTATE PLAN' + (data.ownerName ? ' OF ' + nm(data.ownerName).toUpperCase() : ''), 'Downloaded ' + today, '',
       'Your trusted contacts get this after your death is verified. It is a record of your wishes, not a will.', 'Never write passwords or recovery phrases into it.', ''];
-    if (data.message) out.push(line, 'FINAL MESSAGE', line, data.message, '');
+    if (data.personalList && data.personalList.length) out.push('This copy also holds the personal message you wrote for each of them. Keep it somewhere private.', '');
+    (data.personalList || []).forEach(function (x) { out.push(line, 'FOR ' + x.name.toUpperCase() + ' (ONLY ' + firstName(x.name).toUpperCase() + ' READS THIS)', line, x.body, ''); });
+    if (data.message) out.push(line, data.personalList && data.personalList.length ? 'FINAL MESSAGE TO EVERYONE' : 'FINAL MESSAGE', line, data.message, '');
     if (!data.items.length) out.push('No accounts in this plan yet.');
     data.items.forEach(function (it) {
       var p = window.AFTERSTATE_PLATFORM(it.platform_id, it.custom_name);
