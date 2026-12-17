@@ -46,7 +46,9 @@ const FOUNDING_PRICE_IDS = (Deno.env.get('FOUNDING_PRICE_IDS') ?? 'pri_01m9zdxa2
 // Family plan prices, live and sandbox: price id = number of places. FAMILY_PRICES overrides this list,
 // written the same way: pri_aaa=2,pri_bbb=3. Family plans count as founding while they are sold at launch.
 const FAMILY_PRICES: Record<string, number> = Object.fromEntries(
-  (Deno.env.get('FAMILY_PRICES') ?? '')
+  (Deno.env.get('FAMILY_PRICES') ??
+    // live 2 people, live 3 people, sandbox 2 people, sandbox 3 people
+    'pri_01ma1svgha0y4bvh2gabyqag2t=2,pri_01ma1svs1ymy63h9q80ytf0qnr=3,pri_01ma1sq7gdh6e7dfq8scf5nn41=2,pri_01ma1sqfsk7a58qds17fvekavg=3')
     .split(',').map((x) => x.trim().split('=')).filter((kv) => /^pri_[a-z0-9]+$/.test(kv[0] ?? '') && /^(2|3|4|5)$/.test(kv[1] ?? ''))
     .map((kv) => [kv[0], Number(kv[1])]),
 );

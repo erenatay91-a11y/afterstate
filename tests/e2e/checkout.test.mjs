@@ -101,6 +101,13 @@ async function pricing(user, bought = []) {
 }
 
 // Gifts and family plans
+ok(P.live.familyPrices[2] === 'pri_01ma1svgha0y4bvh2gabyqag2t' && P.live.familyPrices[3] === 'pri_01ma1svs1ymy63h9q80ytf0qnr'
+  && P.sandbox.familyPrices[2] === 'pri_01ma1sq7gdh6e7dfq8scf5nn41' && P.sandbox.familyPrices[3] === 'pri_01ma1sqfsk7a58qds17fvekavg', 'family plan prices match Paddle (live and sandbox, 2 and 3 people)');
+{
+  const hook = (await import('node:fs')).readFileSync(new URL('../../supabase/functions/paddle-webhook/index.ts', import.meta.url), 'utf8');
+  const pairs = [[P.live.familyPrices[2], 2], [P.live.familyPrices[3], 3], [P.sandbox.familyPrices[2], 2], [P.sandbox.familyPrices[3], 3]];
+  ok(pairs.every(([id, n]) => hook.includes(`${id}=${n}`)), 'webhook knows the same family prices with the right number of places');
+}
 {
   const { co, calls } = page('https://afterstate.test/gift?checkout=test');
   await co.open(user, { kind: 'gift', giftTo: 'Mum', giftMessage: 'For you.' });
@@ -109,9 +116,9 @@ async function pricing(user, bought = []) {
   ok(o.customData.afterstate_kind === 'gift' && o.customData.gift_to === 'Mum' && o.customData.gift_message === 'For you.' && o.customData.supabase_user_id === user.id, 'gift checkout carries the kind, name and note');
   ok(/\/app\/#\/gifts$/.test(o.settings.successUrl), 'gift checkout returns to My codes');
   let err = null;
-  try { await co.open(user, { kind: 'family', seats: 2 }); } catch (e) { err = e; }
-  ok(err && err.userMessage === 'The family plan is not on sale yet.' && calls.open.length === 1, 'family checkout does not open before its price exists');
-  ok(co.familyReady(2) === false && co.familyReady(3) === false, 'family plan hidden until prices are set');
+  try { await co.open(user, { kind: 'family', seats: 4 }); } catch (e) { err = e; }
+  ok(err && err.userMessage === 'The family plan is not on sale yet.' && calls.open.length === 1, 'family checkout does not open without a price for that many people');
+  ok(co.familyReady(2) === true && co.familyReady(3) === true && co.familyReady(4) === false, 'family plan on sale for 2 and 3 people only');
 }
 {
   const { co, calls } = page('https://afterstate.test/gift?checkout=test', { tweak: (c) => { c.paddle.sandbox.familyPrices = { 2: 'pri_fam2', 3: 'pri_fam3' }; } });
@@ -138,7 +145,7 @@ async function giftPage(user, tweak) {
   ok(!q('[data-gift-signin]').hidden && q('[data-gift-buy]').hidden, 'gift page: signed out visitor is asked to sign in');
 }
 {
-  const { q, calls } = await giftPage(user);
+  const { q, calls } = await giftPage(user, (c) => { c.paddle.live.familyPrices = { 2: '', 3: '' }; });
   ok(!q('[data-gift-buy]').hidden && q('[data-family-buy]').hidden && !q('[data-family-soon]').hidden, 'gift page: gift on sale, family says soon while it has no price');
   q('[data-gift-to]').value = ' Mum '; q('[data-gift-message]').value = 'Love you';
   q('[data-gift-btn]').click();

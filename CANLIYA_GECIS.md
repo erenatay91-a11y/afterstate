@@ -207,7 +207,7 @@ Birleştirmeden önce Supabase:
 2. Supabase > Edge Functions > `paddle-webhook` > Code: bu daldaki `supabase/functions/paddle-webhook/index.ts` dosyasının tamamını yapıştır, Deploy. Details sekmesinde "Verify JWT with legacy secret" kapalı kalmalı (kod giriş yapan kişiyi kendisi kontrol eder).
 3. Supabase > Edge Functions > `notify` > Code: bu daldaki `supabase/functions/notify/index.ts` tamamını yapıştır, Deploy. (Sadece bir cümle değişti: hediye kodu alan kişinin hesabının neden silinmediği.)
 
-Aile planı fiyatları Paddle'da açılana kadar sayfada "The family plan opens soon." yazar, satın alınamaz. Hediye hemen çalışır.
+Aile planı fiyatları (17 Aralık'ta Paddle'da açıldı) bu PR'da hem `config.js` hem `paddle-webhook` içinde var. Bu yüzden 2. adım birleştirmeden önce yapılmalı: yoksa aile planı satın alan kişiye kod gitmez. Hediye ve aile planı birleştirince hemen satışa açılır.
 
 Sandbox'ta dene:
 
@@ -222,4 +222,4 @@ Bilinmesi gerekenler:
 * Her kod bir kez, bir hesapta çalışır. Bir hesap en fazla bir kod kullanır. Zaten tam planı olan hesap kod kullanamaz, ekranda kodu başkasına saklaması söylenir.
 * İade otomatik izlenmiyor. Hediye ya da aile planı iade edilirse kodları elle kapat: SQL Editor'da `update public.plan_codes set revoked_at = now() where transaction_id = 'txn_...';` Kullanılmış bir kod kapatılırsa o kişi ücretsiz plana düşer.
 * Hediye ya da aile kodu alan kişinin hesabı, kendi planı ücretsiz olsa bile 30 gün sonra silinmez, sadece ücretsiz planı silinir (güvenilir kişiler gibi).
-* Aile planı fiyatları gelince kodda iki yere girilecek: `assets/js/config.js` (`familyPrices`) ve `paddle-webhook` içindeki varsayılan liste. Bunu ayrı küçük bir PR ile ben yaparım. İstersen Supabase secret `FAMILY_PRICES` ile de verilebilir (`pri_x=2,pri_y=3,...`).
+* Aile planı fiyatları kodda iki yerde: `assets/js/config.js` (`familyPrices`) ve `paddle-webhook` içindeki varsayılan liste. Canlı: 2 kişi `pri_01ma1svgha0y4bvh2gabyqag2t`, 3 kişi `pri_01ma1svs1ymy63h9q80ytf0qnr`. Sandbox: 2 kişi `pri_01ma1sq7gdh6e7dfq8scf5nn41`, 3 kişi `pri_01ma1sqfsk7a58qds17fvekavg`. Fiyat değişirse ikisi birlikte değişmeli. Supabase secret `FAMILY_PRICES` (`pri_x=2,pri_y=3,...`) verilirse koddaki listenin yerine geçer.
