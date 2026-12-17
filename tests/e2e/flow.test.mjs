@@ -715,7 +715,7 @@ for (const page of ['privacy', 'terms', 'kvkk', 'refund', 'pricing', 'gift']) {
   ok(/help\.instagram\.com/.test(sample) && /support\.google\.com/.test(sample) && /help\.netflix\.com/.test(sample), 'the sample plan links each platform\'s official form');
   const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   ok(/class="hero-ctas"[\s\S]*href="\/sample-plan"/.test(home), 'the hero offers a sample plan next to Start your plan');
-  ok((home.match(/<details><summary>/g) || []).length === 5 && /A person at Afterstate, by hand/.test(home) && !/Two different people|two separate reviewers/.test(home) && /14 day waiting period/.test(home), 'the homepage answers who checks a death report and how long it takes');
+  ok((home.match(/<details><summary>/g) || []).length === 6 && /What happens if Afterstate shuts down\?/.test(home) && /A person at Afterstate, by hand/.test(home) && !/Two different people|two separate reviewers/.test(home) && /14 day waiting period/.test(home), 'the homepage answers who checks a death report and how long it takes');
   ok(/data-download-plan/.test(fs.readFileSync(path.join(ROOT, 'assets/js/app.js'), 'utf8')), 'the Preview page offers Download my plan');
 }
 
