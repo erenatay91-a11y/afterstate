@@ -121,6 +121,20 @@
         if (r.length) return run(sb.from('final_messages').update({ body: body, updated_at: new Date().toISOString() }).eq('owner_id', u.id));
         return run(sb.from('final_messages').insert({ body: body }));
       },
+      // Personal messages: one for each trusted contact. Each contact reads only their own, after release.
+      personalMessages: async function () {
+        var u = await uid();
+        try { return await run(sb.from('personal_messages').select('contact_id,body,updated_at').eq('owner_id', u.id)); }
+        catch (e) { return []; } // table not created yet in this project
+      },
+      savePersonalMessage: async function (contactId, body) {
+        var u = await uid();
+        body = (body || '').trim();
+        if (!body) return run(sb.from('personal_messages').delete().eq('owner_id', u.id).eq('contact_id', contactId));
+        var r = await run(sb.from('personal_messages').select('contact_id').eq('owner_id', u.id).eq('contact_id', contactId));
+        if (r.length) return run(sb.from('personal_messages').update({ body: body }).eq('owner_id', u.id).eq('contact_id', contactId));
+        return run(sb.from('personal_messages').insert({ contact_id: contactId, body: body }));
+      },
       contacts: async function () { var u = await uid(); return run(sb.from('contacts').select('id,name,email,relationship,status,invited_at,accepted_at,invite_sent_at').eq('owner_id', u.id).order('invited_at')); },
       addContact: async function (c) {
         var rows = await run(sb.from('contacts').insert({ name: c.name, email: c.email, relationship: c.relationship || null }).select('id'));
@@ -162,7 +176,10 @@
         var ownerName = await run(sb.rpc('released_owner_name', { p_owner: ownerId }));
         var items = await run(sb.from('plan_items').select('*').eq('owner_id', ownerId).order('created_at'));
         var msg = await run(sb.from('final_messages').select('body').eq('owner_id', ownerId));
-        return { ownerName: ownerName, items: items, message: msg[0] ? msg[0].body : '' };
+        // The database returns only the message written for the person who is signed in.
+        var personal = [];
+        try { personal = await run(sb.from('personal_messages').select('body').eq('owner_id', ownerId)); } catch (e) { personal = []; }
+        return { ownerName: ownerName, items: items, message: msg[0] ? msg[0].body : '', personal: personal[0] ? personal[0].body : '' };
       },
       isAdmin: function () { return run(sb.rpc('is_admin')); },
       // Paid or free, the free account limit and when an unpaid free plan would be deleted. Decided in the database.
@@ -387,6 +404,24 @@
       removePlanItem: function (pid) { return tx(function (d) { var u = me(d); d.plan = d.plan.filter(function (x) { return !(x.owner_id === u.id && x.platform_id === pid); }); }); },
       message: function () { return tx(function (d) { var m = d.messages[me(d).id]; return m ? { body: m } : null; }); },
       saveMessage: function (body) { return tx(function (d) { d.messages[me(d).id] = (body || '').slice(0, 5000); }); },
+      personalMessages: function () {
+        return tx(function (d) {
+          var u = me(d); d.personal = d.personal || {};
+          return d.contacts.filter(function (c) { return c.owner_id === u.id && d.personal[c.id]; })
+            .map(function (c) { return { contact_id: c.id, body: d.personal[c.id].body, updated_at: d.personal[c.id].updated_at }; });
+        });
+      },
+      savePersonalMessage: function (cid, body) {
+        return tx(function (d) {
+          var u = me(d); d.personal = d.personal || {};
+          var c = d.contacts.find(function (x) { return x.id === cid && x.owner_id === u.id; });
+          if (!c) fail('That trusted contact is not in your plan');
+          body = (body || '').trim();
+          if (!body) { delete d.personal[cid]; return; }
+          if (body.length > 2000) fail('Please keep each message under 2000 characters.');
+          d.personal[cid] = { body: body, updated_at: now() };
+        });
+      },
       contacts: function () { return tx(function (d) { var u = me(d); return d.contacts.filter(function (c) { return c.owner_id === u.id; }); }); },
       addContact: function (c) {
         return tx(function (d) {
@@ -422,7 +457,13 @@
           d.requests.forEach(function (r) { if (r.contact_id === cid && r.status === 'pending') r.status = 'cancelled'; });
         });
       },
-      removeContact: function (cid) { return tx(function (d) { var u = me(d); d.contacts = d.contacts.filter(function (x) { return !(x.id === cid && x.owner_id === u.id); }); }); },
+      removeContact: function (cid) {
+        return tx(function (d) {
+          var u = me(d);
+          if (d.contacts.some(function (x) { return x.id === cid && x.owner_id === u.id; }) && d.personal) delete d.personal[cid];
+          d.contacts = d.contacts.filter(function (x) { return !(x.id === cid && x.owner_id === u.id); });
+        });
+      },
       invitesForMe: function () {
         return tx(function (d) {
           var u = me(d);
@@ -483,7 +524,11 @@
           var u = me(d);
           if (!isReleased(d, ownerId, u)) return null;
           return { ownerName: d.profiles[ownerId] && d.profiles[ownerId].full_name,
-            items: d.plan.filter(function (p) { return p.owner_id === ownerId; }), message: d.messages[ownerId] || '' };
+            items: d.plan.filter(function (p) { return p.owner_id === ownerId; }), message: d.messages[ownerId] || '',
+            personal: (function () {
+              var c = d.contacts.find(function (x) { return x.owner_id === ownerId && x.contact_user_id === u.id && x.status === 'accepted'; });
+              return c && d.personal && d.personal[c.id] ? d.personal[c.id].body : '';
+            })() };
         });
       },
       isAdmin: function () { return tx(function (d) { return isAdmin(d, me(d)); }); },
@@ -530,6 +575,7 @@
           delete d.profiles[u.id]; delete d.messages[u.id];
           d.plan = d.plan.filter(function (x) { return x.owner_id !== u.id; });
           var mine = d.contacts.filter(function (x) { return x.owner_id === u.id; }).map(function (x) { return x.id; });
+          if (d.personal) mine.forEach(function (cid) { delete d.personal[cid]; });
           d.contacts = d.contacts.filter(function (x) { return x.owner_id !== u.id; });
           d.contacts.forEach(function (x) { if (x.contact_user_id === u.id) { x.contact_user_id = null; } });
           d.requests = d.requests.filter(function (r) { return r.owner_id !== u.id && mine.indexOf(r.contact_id) < 0; });

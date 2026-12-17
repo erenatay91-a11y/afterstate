@@ -412,3 +412,16 @@ body{overflow-x:clip}
 @media (max-width:760px){.pinc{grid-template-columns:1fr}}
 @media (max-width:760px){.pcard .pc-act{margin-top:auto}}
 .legal.pricing>p.small{font-size:14px;line-height:1.7}
+.pcard .pc-act .msg:empty{display:none}
+
+/* build 7.20: homepage "The last word" */
+.lw-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.lw-t p{max-width:520px}
+.lw-t .small{color:var(--m);margin-top:14px}
+.lw-card{position:relative;margin:0;background:#fffdf8;border:1px solid var(--r);border-radius:18px;padding:clamp(26px,3.4vw,44px) clamp(24px,3.4vw,46px);box-shadow:0 30px 60px -40px rgba(14,14,14,.35);transform:rotate(-1.2deg)}
+.lw-card::before{content:"";position:absolute;left:0;top:26px;bottom:26px;width:3px;border-radius:0 3px 3px 0;background:var(--a);opacity:.75}
+.lw-for{font-size:clamp(28px,3vw,38px);line-height:1.1;margin:0}
+.lw-text{font-style:italic;font-size:clamp(21px,2vw,25px);line-height:1.6;margin:18px 0 0}
+.lw-sign{font-style:italic;font-size:22px;color:var(--m);margin:16px 0 0;text-align:right}
+.lw-cap{position:absolute;left:clamp(24px,3.4vw,46px);bottom:-14px;background:var(--p);border:1px solid var(--r);border-radius:99px;padding:5px 12px;font-family:var(--ui);font-size:10.5px;font-weight:500;letter-spacing:1.4px;text-transform:uppercase;color:var(--m)}
+@media (max-width:760px){.lw-grid{grid-template-columns:1fr}.lw-card{transform:none}}
